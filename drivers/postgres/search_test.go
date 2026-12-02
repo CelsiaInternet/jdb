@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -87,5 +88,37 @@ func TestSearchIndexDrop(t *testing.T) {
 	empty := ddlSearch(model)
 	if strings.Contains(empty, "CREATE INDEX") || !strings.Contains(empty, "lower(indexname) <> lower('')") {
 		t.Fatalf("sin campos: %s", empty)
+	}
+}
+
+func TestSearchIndexQualifiesTrgmSchema(t *testing.T) {
+	// gin_trgm_ops se califica con el esquema de pg_trgm en tiempo de ejecucion: no depende del search_path.
+	model := &jdb.Model{Schema: "vcore", Table: "customers", SourceField: &jdb.Column{Name: "_data"}}
+	expr := searchExpr(searchFields(""))
+	name := searchIndexName(model, searchText(searchFields(""), true))
+	sql := ddlSearchIndex(name, tableName(model), expr)
+	wants := []string{
+		"e.extname = 'pg_trgm'",
+		"RAISE EXCEPTION",
+		"EXECUTE format('CREATE INDEX IF NOT EXISTS %s ON %s USING GIN ((%s) %I.gin_trgm_ops)'",
+		fmt.Sprint(quote(`"` + name + `"`)),
+		fmt.Sprint(quote(`"vcore"."customers"`)),
+		fmt.Sprint(quote(expr)),
+		", trgm_schema);",
+	}
+	for _, want := range wants {
+		if !strings.Contains(sql, want) {
+			t.Fatalf("falta %q en %s", want, sql)
+		}
+	}
+	if strings.Contains(sql, ") gin_trgm_ops") {
+		t.Fatalf("gin_trgm_ops sin esquema: %s", sql)
+	}
+
+	// La funcion se actualiza si apunta a otro esquema de unaccent.
+	for _, want := range []string{"CREATE OR REPLACE FUNCTION public.jdb_unaccent(text)", "current_body <> body", "insufficient_privilege"} {
+		if !strings.Contains(ddlSearchSetup, want) {
+			t.Fatalf("falta %q en ddlSearchSetup", want)
+		}
 	}
 }

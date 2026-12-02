@@ -14,21 +14,58 @@ import (
 const searchFunction = "public.jdb_unaccent"
 
 /* ddlSearchSetup: extensiones y funcion de la busqueda; idempotente. La funcion llama a unaccent con su esquema y
- * su diccionario calificados, para que el indice no dependa del search_path. */
+ * su diccionario calificados, para que el indice no dependa del search_path. Si la funcion ya existe pero apunta a
+ * otro esquema (la extension se movio con ALTER EXTENSION ... SET SCHEMA), se reemplaza con la misma firma: los
+ * indices que la usan se conservan. Sin permiso para reemplazarla (otro dueño) solo avisa. */
 const ddlSearchSetup = `
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE EXTENSION IF NOT EXISTS unaccent;
 DO $jdb$
 DECLARE
 	ext_schema text;
+	body text;
+	current_body text;
 BEGIN
-	IF NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = 'jdb_unaccent') THEN
-		SELECT n.nspname INTO ext_schema FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace WHERE e.extname = 'unaccent';
-		EXECUTE format('CREATE FUNCTION public.jdb_unaccent(text) RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE STRICT AS %L',
-			format('SELECT %I.unaccent(%L::regdictionary, $1)', ext_schema, ext_schema || '.unaccent'));
+	SELECT n.nspname INTO ext_schema FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace WHERE e.extname = 'unaccent';
+	body := format('SELECT %I.unaccent(%L::regdictionary, $1)', ext_schema, quote_ident(ext_schema) || '.unaccent');
+	SELECT p.prosrc INTO current_body FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+		WHERE n.nspname = 'public' AND p.proname = 'jdb_unaccent' AND p.pronargs = 1;
+	IF current_body IS NULL THEN
+		EXECUTE format('CREATE FUNCTION public.jdb_unaccent(text) RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE STRICT AS %L', body);
+	ELSIF current_body <> body THEN
+		BEGIN
+			EXECUTE format('CREATE OR REPLACE FUNCTION public.jdb_unaccent(text) RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE STRICT AS %L', body);
+		EXCEPTION WHEN insufficient_privilege THEN
+			RAISE WARNING 'jdb: public.jdb_unaccent no apunta al esquema de unaccent (%) y no hay permiso para actualizarla', ext_schema;
+		END;
 	END IF;
 END
 $jdb$;`
+
+/**
+* ddlSearchIndex: CREATE INDEX del indice de trigramas dentro de un bloque DO que califica gin_trgm_ops con el esquema
+* donde esta instalada pg_trgm: si la extension quedo en un esquema fuera del search_path (otro servicio la creo
+* primero) el nombre sin esquema no existe para esta conexion. El nombre, la tabla y la expresion van como literales
+* y se escriben tal cual (ya vienen escapados).
+* @param name, table, expr string
+* @return string
+**/
+func ddlSearchIndex(name, table, expr string) string {
+	index := quoteName(name)
+	tag := dollarTag(index, table, expr)
+	return fmt.Sprintf(`
+DO %s
+DECLARE
+	trgm_schema text;
+BEGIN
+	SELECT n.nspname INTO trgm_schema FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace WHERE e.extname = 'pg_trgm';
+	IF trgm_schema IS NULL THEN
+		RAISE EXCEPTION 'jdb: la extension pg_trgm no esta instalada';
+	END IF;
+	EXECUTE format('CREATE INDEX IF NOT EXISTS %%s ON %%s USING GIN ((%%s) %%I.gin_trgm_ops)', %v, %v, %v, trgm_schema);
+END
+%s;`, tag, quote(index), quote(table), quote(expr), tag)
+}
 
 /**
 * searchPart: Un campo de la busqueda como texto, sin nulos. Igual en la consulta (con el alias de la tabla) y
@@ -227,7 +264,7 @@ func ddlSearch(model *jdb.Model) string {
 	key := searchText(fields, true)
 	name := searchIndexName(model, key)
 	table := tableName(model)
-	index := fmt.Sprintf(`CREATE INDEX IF NOT EXISTS %s ON %s USING GIN ((%s) gin_trgm_ops);`, quoteName(name), table, expr)
+	index := ddlSearchIndex(name, table, expr)
 	drop := ddlSearchDrop(model, name)
 	result := strs.Append(ddlSearchSetup, index, "\n")
 	return strs.Append(result, drop, "\n")

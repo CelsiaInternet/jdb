@@ -164,10 +164,11 @@ func TestSearchIndexNameIsStable(t *testing.T) {
 	want := fmt.Sprintf("People_search_%08x", hash.Sum32())
 
 	sql := ddlSearch(model)
-	if !strings.Contains(sql, `CREATE INDEX IF NOT EXISTS "`+strings.ToLower(want)+`" ON "crm"."people" USING GIN `) {
+	// El CREATE INDEX va dentro de un DO (gin_trgm_ops calificado): nombre, tabla y expresion como literales.
+	if !strings.Contains(sql, `'"`+strings.ToLower(want)+`"', '"crm"."people"', `) {
 		t.Fatalf("falta el indice %s en %s", want, sql)
 	}
-	if !strings.Contains(sql, `COALESCE("fullname"::text, '') || ' ' || COALESCE("_data"#>>'{"email"}', '')`) {
+	if !strings.Contains(sql, `COALESCE("fullname"::text, '''') || '' '' || COALESCE("_data"#>>''{"email"}'', '''')`) {
 		t.Fatalf("expresion sin escapar: %s", sql)
 	}
 }

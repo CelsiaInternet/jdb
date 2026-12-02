@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/celsiainternet/elvis/console"
 	"github.com/celsiainternet/elvis/et"
 	"github.com/celsiainternet/elvis/logs"
 	"github.com/celsiainternet/elvis/strs"
@@ -62,9 +61,44 @@ func quote(val interface{}) any {
 	case nil:
 		return fmt.Sprintf(`%s`, "NULL")
 	default:
-		logs.Errorf("Quote", "type:%v, value:%v", reflect.TypeOf(v), v)
-		return val
+		return quoteOther(val)
 	}
+}
+
+/**
+* quoteOther: Literal para un tipo que quote no contempla (tipos propios, punteros, structs): nunca devuelve el
+* valor crudo. Tipos con base string, numero o bool se tratan como su base; el resto se serializa a JSON y se
+* escapa como texto.
+* @param val interface{}
+* @return any
+**/
+func quoteOther(val interface{}) any {
+	rv := reflect.ValueOf(val)
+	switch rv.Kind() {
+	case reflect.Pointer, reflect.Interface:
+		if rv.IsNil() {
+			return quote(nil)
+		}
+		return quote(rv.Elem().Interface())
+	case reflect.String:
+		return quote(rv.String())
+	case reflect.Bool:
+		return quote(rv.Bool())
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return rv.Int()
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		return rv.Uint()
+	case reflect.Float32, reflect.Float64:
+		return rv.Float()
+	}
+
+	bt, err := json.Marshal(val)
+	if err != nil {
+		logs.Errorf("Quote", "type:%v, value:%v, error marshalling: %v", reflect.TypeOf(val), val, err)
+		return quote(fmt.Sprintf("%v", val))
+	}
+
+	return quote(string(bt))
 }
 
 func quoteValue(v jdb.Value) any {
@@ -109,27 +143,27 @@ func quoteAgregation(a jdb.Agregation) any {
 	switch a.Agregation {
 	case jdb.AgregationSum:
 		if a.As != "" {
-			return fmt.Sprintf(`SUM(%v) AS %s`, a.Value, a.As)
+			return fmt.Sprintf(`SUM(%v) AS %s`, a.Value, quoteAlias(a.As))
 		}
 		return fmt.Sprintf(`SUM(%v)`, a.Value)
 	case jdb.AgregationCount:
 		if a.As != "" {
-			return fmt.Sprintf(`COUNT(%v) AS %s`, a.Value, a.As)
+			return fmt.Sprintf(`COUNT(%v) AS %s`, a.Value, quoteAlias(a.As))
 		}
 		return fmt.Sprintf(`COUNT(%v)`, a.Value)
 	case jdb.AgregationAvg:
 		if a.As != "" {
-			return fmt.Sprintf(`AVG(%v) AS %s`, a.Value, a.As)
+			return fmt.Sprintf(`AVG(%v) AS %s`, a.Value, quoteAlias(a.As))
 		}
 		return fmt.Sprintf(`AVG(%v)`, a.Value)
 	case jdb.AgregationMin:
 		if a.As != "" {
-			return fmt.Sprintf(`MIN(%v) AS %s`, a.Value, a.As)
+			return fmt.Sprintf(`MIN(%v) AS %s`, a.Value, quoteAlias(a.As))
 		}
 		return fmt.Sprintf(`MIN(%v)`, a.Value)
 	case jdb.AgregationMax:
 		if a.As != "" {
-			return fmt.Sprintf(`MAX(%v) AS %s`, a.Value, a.As)
+			return fmt.Sprintf(`MAX(%v) AS %s`, a.Value, quoteAlias(a.As))
 		}
 		return fmt.Sprintf(`MAX(%v)`, a.Value)
 	case jdb.CommandValue:
@@ -155,59 +189,100 @@ func quoteAgregation(a jdb.Agregation) any {
 }
 
 /**
-* JsonQuote return a json quote string
+* JsonQuote: Literal SQL con el valor serializado como JSON ('"texto"', '5', '{"a":1}'), con la comilla simple escapada en todas las ramas.
 * @param val interface{}
 * @return interface{}
 **/
 func JsonQuote(val interface{}) interface{} {
-	f := `'%v'`
 	switch v := val.(type) {
-	case string:
-		v = strs.Replace(v, `'`, `''`)
-		v = fmt.Sprintf(`"%s"`, v)
-		return fmt.Sprintf(f, v)
-	case int:
-		return fmt.Sprintf(f, v)
-	case float64:
-		return fmt.Sprintf(f, v)
-	case float32:
-		return fmt.Sprintf(f, v)
-	case int16:
-		return fmt.Sprintf(f, v)
-	case int32:
-		return fmt.Sprintf(f, v)
-	case int64:
-		return fmt.Sprintf(f, v)
-	case bool:
-		return fmt.Sprintf(f, v)
-	case time.Time:
-		return fmt.Sprintf(f, v.Format("2006-01-02 15:04:05"))
-	case et.Json:
-		return fmt.Sprintf(f, v.ToString())
-	case map[string]interface{}:
-		return fmt.Sprintf(f, et.Json(v).ToString())
-	case []string:
-		var r string
-		for _, s := range v {
-			r = strs.Append(r, fmt.Sprintf(`"%s"`, s), ", ")
-		}
-		r = fmt.Sprintf(`[%s]`, r)
-		return fmt.Sprintf(f, r)
-	case []et.Json, []interface{}, []map[string]interface{}:
-		bt, err := json.Marshal(v)
-		if err != nil {
-			logs.Errorf("JsonQuote", "type:%v, value:%v, error marshalling array: %v", reflect.TypeOf(v), v, err)
-			return strs.Format(f, `[]`)
-		}
-		return strs.Format(f, string(bt))
-	case []uint8:
-		return fmt.Sprintf(f, string(v))
 	case nil:
-		return fmt.Sprintf(`%s`, "NULL")
-	default:
-		console.Alert(fmt.Sprintf("Not quoted type:%v value:%v", reflect.TypeOf(v), v))
-		return val
+		return "NULL"
+	case time.Time:
+		return quote(v.Format("2006-01-02 15:04:05"))
+	case []uint8:
+		return quote(string(v))
+	case et.Json:
+		return quote(v.ToString())
+	case map[string]interface{}:
+		return quote(et.Json(v).ToString())
 	}
+
+	bt, err := json.Marshal(val)
+	if err != nil {
+		logs.Errorf("JsonQuote", "type:%v, value:%v, error marshalling: %v", reflect.TypeOf(val), val, err)
+		return quote(fmt.Sprintf("%v", val))
+	}
+
+	return quote(string(bt))
+}
+
+/**
+* quoteIdent: Identificador entre comillas dobles, con la comilla doble duplicada.
+* @param name string
+* @return string
+**/
+func quoteIdent(name string) string {
+	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
+}
+
+/**
+* quoteAlias: Alias de un select o agregacion entre comillas dobles. Se pasa a minusculas para conservar la llave
+* que Postgres devolvia cuando el alias iba sin comillas (los identificadores sin comillas se pliegan a minusculas).
+* @param alias string
+* @return string
+**/
+func quoteAlias(alias string) string {
+	return quoteName(alias)
+}
+
+/**
+* quoteName: Nombre de schema, tabla, columna, indice o restriccion entre comillas dobles y con las letras A-Z en
+* minusculas: Postgres plegaba asi esos nombres cuando iban sin comillas (solo ASCII), de modo que la tabla, las
+* columnas y los indices siguen siendo los mismos.
+* @param name string
+* @return string
+**/
+func quoteName(name string) string {
+	folded := strings.Map(func(r rune) rune {
+		if r >= 'A' && r <= 'Z' {
+			return r + ('a' - 'A')
+		}
+		return r
+	}, name)
+
+	return quoteIdent(folded)
+}
+
+/**
+* quoteTable: Nombre calificado "schema"."tabla" (cada parte con quoteName); sin schema, solo la tabla.
+* @param schema, table string
+* @return string
+**/
+func quoteTable(schema, table string) string {
+	if schema == "" {
+		return quoteName(table)
+	}
+
+	return quoteName(schema) + "." + quoteName(table)
+}
+
+/**
+* jsonPath: Literal de ruta JSON para #>> ('{"a","b"}'): cada llave entre comillas dobles, con " y \ escapados, y el
+* literal entero escapado con quote. Postgres lo acepta con cualquier caracter en la llave y lo lee igual que
+* '{a,b}', asi que los indices de expresion existentes siguen sirviendo.
+* @param keys ...string
+* @return string
+**/
+func jsonPath(keys ...string) string {
+	parts := make([]string, len(keys))
+	for i, key := range keys {
+		key = strings.ReplaceAll(key, `\`, `\\`)
+		key = strings.ReplaceAll(key, `"`, `\"`)
+		parts[i] = `"` + key + `"`
+	}
+
+	path := "{" + strings.Join(parts, ",") + "}"
+	return fmt.Sprintf(`%v`, quote(path))
 }
 
 /**

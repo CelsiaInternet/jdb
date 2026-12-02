@@ -609,6 +609,7 @@ func newAtribute(model *Model, name string, typeData TypeData) *Column {
 		return result
 	}
 
+	warnName("atribute", name)
 	result = newColumn(model, name, "", TpAtribute, typeData, typeData.DefaultValue())
 	return result
 }

@@ -614,7 +614,13 @@ items, err := inbox.GetInboxesByClientId("c1", "app", "pending", 1, 20)
 
 ## Limitaciones conocidas
 
-- Los valores del `WHERE` se insertan como literales en el SQL (en Postgres también los de INSERT/UPDATE, salvo la columna JSON): no pases entrada de usuario en `CALC(...)`, en agregaciones ni como nombre de campo.
+- Los valores del `WHERE` se insertan como literales escapados en el SQL (en Postgres también los de INSERT/UPDATE, salvo la columna JSON), no como argumentos enlazados: en Postgres una consulta sin argumentos usa el protocolo simple, que acepta varias sentencias, así que cualquier fuga de escapado permitiría encadenar otra sentencia. La parametrización (`$n`) está pendiente.
+- `CALC(...)` y el valor string de una agregación (`SUM("A.total")`, `VALUE(...)`) son SQL crudo: nunca pases entrada de usuario ahí ni como nombre de campo; para una columna usa un `*Field`.
+- Alias de `selects` (`campo:alias`) y de agregaciones: solo se aceptan identificadores simples (`[A-Za-z_][A-Za-z0-9_]*`, `jdb.ValidAlias`). Un `campo:alias` con otro alias no se resuelve y el select se descarta; una agregación con alias inválido usa su nombre (`SUM`). Postgres escribe el alias entre comillas dobles y en minúsculas (la misma llave que devolvía antes) y la llave de `jsonb_build_object` como literal escapado.
+- Nombres: Postgres escribe schema, tabla, columna, índice y restricción entre comillas dobles, con las letras A-Z en minúsculas (la misma tabla y los mismos índices que creaba sin comillas), y la llave de un atributo o de una ruta JSON como ruta escapada (`'{"llave"}'`), así que un nombre con comillas, llaves, comas o `;` no rompe el SQL (en SQLite y Oracle ya iban entre comillas). Los nombres no se rechazan: `NewSchema`, `NewModel`, `DefineColumn` y `DefineAtribute` solo avisan con `console` cuando no cumplen `[A-Za-z_][A-Za-z0-9_]*`. Un nombre con mayúsculas no ASCII (`Ñ`) se conserva tal cual, como lo hacía Postgres sin comillas.
+- Postgres: un `Where` sobre un atributo se escribe `COALESCE(_data#>>'{attr}', default)`, que no coincide con el índice de expresión del atributo; y `DefineIndex` sobre un atributo no crea índice (el driver nunca asigna la versión que lo habilita).
+- `like`/`search`: `%` y `_` en el valor actúan como comodines (no se escapan).
+- Con `DEBUG=true` el SQL se imprime completo, con los valores (pueden ser datos personales).
 - `Ql.Join("nombre", …)` con un string que no está en la consulta se ignora; pasa el `*Model`. El valor del lado derecho del join y de `Having` se trata como literal, no como campo.
 - `RunQuery` descarta en silencio una llave de `wheres` que no es campo del modelo (un error de tipeo devuelve todas las filas) y no soporta `between` ni `notIn`.
 - `Ql.Query`/`Model.Query`/`ModelQuery`: con `limit > 1` devuelve el ítem en esa posición (o entra en pánico); usa `limit: 0` para todas las filas. `having` no funciona.
@@ -626,7 +632,7 @@ items, err := inbox.GetInboxesByClientId("c1", "app", "pending", 1, 20)
 - `ErrNotInserted`, `ErrNotFound` y los demás `ErrNot*` no los devuelve la librería.
 - `Bulk` devuelve solo la última fila insertada.
 - En SQLite, `GetSeries` no incrementa el consecutivo.
-- Búsqueda (`DefineSearch`): `%` y `_` en el texto actúan como comodines; no ordena por parecido ni tolera errores de digitación.
+- Búsqueda (`DefineSearch`): no ordena por parecido ni tolera errores de digitación.
 
 ## Herramientas de `cmd/`
 
@@ -654,6 +660,8 @@ Cambios en el árbol de trabajo posteriores al último tag publicado (el de la i
 - Búsqueda: al cambiar los campos de `DefineSearch`, `Init()` borra los índices `<tabla>_search_<hash>` anteriores de la tabla (sin campos, todos). Los campos que mandan son los de `DefineSearch` del arranque actual, no los guardados.
 - Modelos: `Model.Load()` deja de ser público (pasa a `load`, lo usa `Init()`); `Model.Save()` ya no depende de `Model.UseCore` y guarda la definición cuando el modelo `core` está iniciado; al cargar una definición guardada se recuperan también los rollups que el código no define. `Model` serializa columnas, llaves, índices, únicos y requeridos (antes se omitían), y `Index` serializa `column` y `sorted`.
 - Comentarios de documentación en formato Elvis (`@param` en una línea) en `jdb`, `drivers/postgres` y las plantillas de `cmd/create`.
+- Seguridad (2026-12-01): el alias de `campo:alias` se valida en `Model.getField` (alias inválido: el campo no se resuelve) y Postgres escribe los alias entre comillas dobles y las llaves de `jsonb_build_object` escapadas; `GROUP BY` ya no lleva alias. Antes, un alias de `selects` (`RunQuery`) o de `select`/`group_by` (`Ql.Query`) llegaba crudo al SQL de Postgres. Las agregaciones solo aceptan alias válidos. `CreateUser`, `ChangePassword`, `DeleteUser`, `GrantPrivileges`, `CreateDatabase` y `DropDatabase` escapan nombres (`pq.QuoteIdentifier`, que conserva mayúsculas) y la contraseña (`pq.QuoteLiteral`). `quote` (los tres drivers) ya no devuelve crudo un tipo no contemplado y `JsonQuote` escapa todas sus ramas. Nueva función `jdb.ValidAlias`.
+- Seguridad, nombres (2026-12-01): Postgres escribe schema, tabla, columna, índice y restricción entre comillas dobles (A-Z en minúsculas: misma tabla e índices de antes) y las llaves de atributos y rutas JSON como ruta escapada, también en índices, búsqueda y `RETURNING`; el nombre del índice de búsqueda se sigue calculando sobre el texto anterior, así que las tablas existentes conservan su índice. `NewSchema`, `NewModel`, `DefineColumn` y `DefineAtribute` avisan con `console` ante un nombre que no es identificador simple. `MutateModel` ya no pone el schema en `RENAME TO` (antes era SQL inválido).
 
 ## Versionado
 

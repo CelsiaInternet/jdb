@@ -17,15 +17,16 @@ func ddlIndex(model *jdb.Model, name string, col *jdb.Column) string {
 	result := ""
 	table := tableName(model)
 	if slices.Contains([]jdb.TypeData{jdb.TypeDataObject}, col.TypeData) {
-		result = sqlDDL(`CREATE INDEX IF NOT EXISTS $1 ON $2 USING GIN($3 jsonb_path_ops);`, name, table, col.Name)
+		result = sqlDDL(`CREATE INDEX IF NOT EXISTS $1 ON $2 USING GIN($3 jsonb_path_ops);`, quoteName(name), table, quoteName(col.Name))
 	} else if col.TypeColumn == jdb.TpAtribute && model.SourceField != nil {
 		// Match the #>>'{...}' path-extraction expression asField (query.go)
 		// actually generates at query time - ->>'key' is semantically
 		// equivalent but a syntactically different expression, so Postgres
 		// would never match this index to those queries.
-		result = sqlDDL(`CREATE INDEX IF NOT EXISTS $1 ON $2 (($3#>>'{$4}'));`, name, table, model.SourceField.Name, col.Name)
+		// La llave va como ruta escapada (jsonPath), igual que en asField.
+		result = sqlDDL(`CREATE INDEX IF NOT EXISTS $1 ON $2 (($3#>>$4));`, quoteName(name), table, quoteName(model.SourceField.Name), jsonPath(col.Name))
 	} else {
-		result = sqlDDL(`CREATE INDEX IF NOT EXISTS $1 ON $2($3);`, name, table, col.Name)
+		result = sqlDDL(`CREATE INDEX IF NOT EXISTS $1 ON $2($3);`, quoteName(name), table, quoteName(col.Name))
 	}
 
 	return result
@@ -39,7 +40,7 @@ func ddlIndex(model *jdb.Model, name string, col *jdb.Column) string {
 func ddlUniqueIndex(model *jdb.Model, name string, col *jdb.Column) string {
 	result := ""
 	if col.TypeColumn == jdb.TpColumn {
-		result = sqlDDL(`CREATE UNIQUE INDEX IF NOT EXISTS $1 ON $2($3);`, name, tableName(model), col.Name)
+		result = sqlDDL(`CREATE UNIQUE INDEX IF NOT EXISTS $1 ON $2($3);`, quoteName(name), tableName(model), quoteName(col.Name))
 	}
 
 	return result
@@ -55,14 +56,15 @@ func (s *Params) ddlPrimaryKey(model *jdb.Model) string {
 	primaryKeys := func() []string {
 		var result []string
 		for _, v := range model.PrimaryKeys {
-			result = append(result, v.Name)
+			result = append(result, quoteName(v.Name))
 		}
 
 		return result
 	}
 
 	if len(primaryKeys()) > 0 {
-		result = strs.Format("ALTER TABLE %s ADD CONSTRAINT %s_pk PRIMARY KEY (%s);", tableName(model), model.Name, strings.Join(primaryKeys(), ", "))
+		constraint := quoteName(model.Name + "_pk")
+		result = strs.Format("ALTER TABLE %s ADD CONSTRAINT %s PRIMARY KEY (%s);", tableName(model), constraint, strings.Join(primaryKeys(), ", "))
 	}
 
 	return result
@@ -85,10 +87,10 @@ func (s *Params) ddlForeignKeys(model *jdb.Model) string {
 		referenceKey := ""
 		key := ""
 		for fkn, pkn := range relation.Fk {
-			key = strs.Append(key, fkn, ", ")
-			referenceKey = strs.Append(referenceKey, pkn, ", ")
+			key = strs.Append(key, quoteName(fkn), ", ")
+			referenceKey = strs.Append(referenceKey, quoteName(pkn), ", ")
 		}
-		def := strs.Format(`ALTER TABLE IF EXISTS %s ADD CONSTRAINT %s FOREIGN KEY (%s) REFERENCES %s(%s)`, table, name, key, tableName(reference), referenceKey)
+		def := strs.Format(`ALTER TABLE IF EXISTS %s ADD CONSTRAINT %s FOREIGN KEY (%s) REFERENCES %s(%s)`, table, quoteName(name), key, tableName(reference), referenceKey)
 		if relation.OnDeleteCascade {
 			def = def + " ON DELETE CASCADE"
 		}

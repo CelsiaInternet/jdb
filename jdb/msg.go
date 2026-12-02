@@ -4,6 +4,7 @@ var (
 	MSG_NOT_DRIVER_DB               = "Not driver db"
 	MSG_KIND_NOT_DEFINED            = "Kind not defined"
 	MSG_INVALID_NAME                = "Invalid name (%s)"
+	MSG_NAME_NOT_IDENTIFIER         = "Name is not a simple identifier, the driver quotes it (%s %q)"
 	MSG_JDB_NOT_DEFINED             = "JDB not defined"
 	MSG_DRIVER_NOT_FOUND            = "Driver not found (%s)"
 	MSG_DATABASE_NOT_DEFINED        = "Database not defined"

@@ -181,6 +181,12 @@ func (s TypeAgregation) Str() string {
 	}
 }
 
+/**
+* Agregation: Agregacion o calculo de un select (SUM, COUNT, AVG, MIN, MAX, VALUE, CALC, EXTRACT_*).
+* Value string es SQL crudo: el driver lo escribe tal cual (CALC lo usa para su expresion). Nunca pases ahi
+* entrada del usuario; usa un *Field para una columna. As es el alias: los constructores solo aceptan un
+* identificador simple (ValidAlias) y, si no lo es, usan el nombre de la agregacion; el driver lo escribe entre comillas.
+**/
 type Agregation struct {
 	Agregation TypeAgregation
 	Value      interface{}
@@ -196,7 +202,7 @@ func (s *Agregation) asName() string {
 
 func SUM(value interface{}, as ...string) *Agregation {
 	aS := AgregationSum.Str()
-	if len(as) > 0 {
+	if len(as) > 0 && ValidAlias(as[0]) {
 		aS = as[0]
 	}
 	return &Agregation{
@@ -208,7 +214,7 @@ func SUM(value interface{}, as ...string) *Agregation {
 
 func COUNT(value interface{}, as ...string) *Agregation {
 	aS := AgregationCount.Str()
-	if len(as) > 0 {
+	if len(as) > 0 && ValidAlias(as[0]) {
 		aS = as[0]
 	}
 	return &Agregation{
@@ -220,7 +226,7 @@ func COUNT(value interface{}, as ...string) *Agregation {
 
 func AVG(value interface{}, as ...string) *Agregation {
 	aS := AgregationAvg.Str()
-	if len(as) > 0 {
+	if len(as) > 0 && ValidAlias(as[0]) {
 		aS = as[0]
 	}
 	return &Agregation{
@@ -232,7 +238,7 @@ func AVG(value interface{}, as ...string) *Agregation {
 
 func MIN(value interface{}, as ...string) *Agregation {
 	aS := AgregationMin.Str()
-	if len(as) > 0 {
+	if len(as) > 0 && ValidAlias(as[0]) {
 		aS = as[0]
 	}
 	return &Agregation{
@@ -244,7 +250,7 @@ func MIN(value interface{}, as ...string) *Agregation {
 
 func MAX(value interface{}, as ...string) *Agregation {
 	aS := AgregationMax.Str()
-	if len(as) > 0 {
+	if len(as) > 0 && ValidAlias(as[0]) {
 		aS = as[0]
 	}
 	return &Agregation{
@@ -256,7 +262,7 @@ func MAX(value interface{}, as ...string) *Agregation {
 
 func VALUE(value interface{}, as ...string) *Agregation {
 	aS := CommandValue.Str()
-	if len(as) > 0 {
+	if len(as) > 0 && ValidAlias(as[0]) {
 		aS = as[0]
 	}
 	return &Agregation{
@@ -266,9 +272,15 @@ func VALUE(value interface{}, as ...string) *Agregation {
 	}
 }
 
+/**
+* CALC: Expresion SQL cruda en un select o en el valor de un comando (p. ej. CALC("value + 1")).
+* La expresion se escribe tal cual en el SQL: nunca construyas value con entrada del usuario.
+* @param value string, as ...string
+* @return *Agregation
+**/
 func CALC(value string, as ...string) *Agregation {
 	aS := CommandCalc.Str()
-	if len(as) > 0 {
+	if len(as) > 0 && ValidAlias(as[0]) {
 		aS = as[0]
 	}
 	return &Agregation{
@@ -280,7 +292,7 @@ func CALC(value string, as ...string) *Agregation {
 
 func EXTRACT_YEAR(value interface{}, as ...string) *Agregation {
 	aS := CommandExtractYear.Str()
-	if len(as) > 0 {
+	if len(as) > 0 && ValidAlias(as[0]) {
 		aS = as[0]
 	}
 	return &Agregation{
@@ -292,7 +304,7 @@ func EXTRACT_YEAR(value interface{}, as ...string) *Agregation {
 
 func EXTRACT_MONTH(value interface{}, as ...string) *Agregation {
 	aS := CommandExtractMonth.Str()
-	if len(as) > 0 {
+	if len(as) > 0 && ValidAlias(as[0]) {
 		aS = as[0]
 	}
 	return &Agregation{
@@ -304,7 +316,7 @@ func EXTRACT_MONTH(value interface{}, as ...string) *Agregation {
 
 func EXTRACT_DAY(value interface{}, as ...string) *Agregation {
 	aS := CommandExtractDay.Str()
-	if len(as) > 0 {
+	if len(as) > 0 && ValidAlias(as[0]) {
 		aS = as[0]
 	}
 	return &Agregation{
@@ -316,7 +328,7 @@ func EXTRACT_DAY(value interface{}, as ...string) *Agregation {
 
 func EXTRACT_HOUR(value interface{}, as ...string) *Agregation {
 	aS := CommandExtractHour.Str()
-	if len(as) > 0 {
+	if len(as) > 0 && ValidAlias(as[0]) {
 		aS = as[0]
 	}
 	return &Agregation{
@@ -328,7 +340,7 @@ func EXTRACT_HOUR(value interface{}, as ...string) *Agregation {
 
 func EXTRACT_MINUTE(value interface{}, as ...string) *Agregation {
 	aS := CommandExtractMinute.Str()
-	if len(as) > 0 {
+	if len(as) > 0 && ValidAlias(as[0]) {
 		aS = as[0]
 	}
 	return &Agregation{
@@ -340,7 +352,7 @@ func EXTRACT_MINUTE(value interface{}, as ...string) *Agregation {
 
 func EXTRACT_SECOND(value interface{}, as ...string) *Agregation {
 	aS := CommandExtractSecond.Str()
-	if len(as) > 0 {
+	if len(as) > 0 && ValidAlias(as[0]) {
 		aS = as[0]
 	}
 	return &Agregation{

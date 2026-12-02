@@ -3,6 +3,7 @@ package postgres
 import (
 	"fmt"
 	"hash/fnv"
+	"slices"
 	"strings"
 
 	"github.com/celsiainternet/elvis/strs"
@@ -31,49 +32,61 @@ $jdb$;`
 
 /**
 * searchPart: Un campo de la busqueda como texto, sin nulos. Igual en la consulta (con el alias de la tabla) y
-* en el indice (sin alias): Postgres compara la expresion, no el texto.
-* @param field jdb.Field
+* en el indice (sin alias): Postgres compara la expresion, no el texto. Con legacy da el texto de antes de escapar
+* nombres y rutas, que solo se usa para el hash del nombre del indice (searchIndexName).
+* @param field jdb.Field, legacy bool
 * @return string
 **/
-func searchPart(field jdb.Field) string {
+func searchPart(field jdb.Field, legacy bool) string {
 	tableAlias := ""
 	if field.Model != nil {
 		tableAlias = field.Model.As
 	}
 
+	name := func(value string) string {
+		if legacy {
+			return value
+		}
+		return quoteName(value)
+	}
+	path := func(keys ...string) string {
+		if legacy {
+			return fmt.Sprintf(`'{%s}'`, strings.Join(keys, ","))
+		}
+		return jsonPath(keys...)
+	}
+
 	if len(field.Path) > 0 {
-		column := strs.Append(tableAlias, field.Name, ".")
-		path := strings.Join(field.Path, ",")
-		return fmt.Sprintf(`COALESCE(%s#>>'{%s}', '')`, column, path)
+		column := strs.Append(tableAlias, name(field.Name), ".")
+		return fmt.Sprintf(`COALESCE(%s#>>%s, '')`, column, path(field.Path...))
 	}
 
 	if field.TypeColumn == jdb.TpColumn {
-		column := strs.Append(tableAlias, field.Name, ".")
+		column := strs.Append(tableAlias, name(field.Name), ".")
 		return fmt.Sprintf(`COALESCE(%s::text, '')`, column)
 	}
 
 	if field.TypeColumn == jdb.TpAtribute && field.Model != nil && field.Model.Model != nil && field.Model.SourceField != nil {
-		source := strs.Append(tableAlias, field.Model.SourceField.Name, ".")
-		return fmt.Sprintf(`COALESCE(%s#>>'{%s}', '')`, source, field.Name)
+		source := strs.Append(tableAlias, name(field.Model.SourceField.Name), ".")
+		return fmt.Sprintf(`COALESCE(%s#>>%s, '')`, source, path(field.Name))
 	}
 
 	return ""
 }
 
 /**
-* searchExpr: Los campos de la busqueda unidos con un espacio, en minusculas y sin tildes; "" si no hay campos.
-* Es la expresion del indice de trigramas (ddlSearch).
-* @param fields []*jdb.Field
+* searchText: Los campos de la busqueda unidos con un espacio, en minusculas y sin tildes; "" si no hay campos.
+* @param fields []*jdb.Field, legacy bool
 * @return string
 **/
-func searchExpr(fields []*jdb.Field) string {
+func searchText(fields []*jdb.Field, legacy bool) string {
 	parts := []string{}
 	for _, field := range fields {
 		if field == nil {
 			continue
 		}
 
-		part := searchPart(*field)
+		part := searchPart(*field, legacy)
 		if part != "" {
 			parts = append(parts, part)
 		}
@@ -85,6 +98,16 @@ func searchExpr(fields []*jdb.Field) string {
 
 	text := strings.Join(parts, " || ' ' || ")
 	return fmt.Sprintf(`%s(lower(%s))`, searchFunction, text)
+}
+
+/**
+* searchExpr: Expresion de la busqueda con nombres y rutas escapados; "" si no hay campos. Es la expresion del
+* indice de trigramas (ddlSearch) y la de la consulta (searchCondition).
+* @param fields []*jdb.Field
+* @return string
+**/
+func searchExpr(fields []*jdb.Field) string {
+	return searchText(fields, false)
 }
 
 /**
@@ -119,16 +142,32 @@ func searchIndexPrefix(model *jdb.Model) string {
 
 /**
 * searchIndexName: Nombre del indice de busqueda de la tabla, con un hash de la expresion: si cambian los campos
-* cambia el nombre, se crea otro indice y ddlSearchDrop borra el anterior.
-* @param model *jdb.Model, expr string
+* cambia el nombre, se crea otro indice y ddlSearchDrop borra el anterior. El hash se calcula sobre el texto de antes
+* de escapar nombres y rutas (searchText legacy) para que las tablas ya creadas conserven su indice.
+* @param model *jdb.Model, key string
 * @return string
 **/
-func searchIndexName(model *jdb.Model, expr string) string {
+func searchIndexName(model *jdb.Model, key string) string {
 	hash := fnv.New32a()
-	hash.Write([]byte(expr))
+	hash.Write([]byte(key))
 	sum := hash.Sum32()
 	prefix := searchIndexPrefix(model)
 	return fmt.Sprintf("%s%08x", prefix, sum)
+}
+
+/**
+* dollarTag: Etiqueta de dollar quoting ($jdb$, $jdbx$…) que no aparece en ningun texto: un nombre con $jdb$ cerraria
+* el bloque DO antes de tiempo.
+* @param texts ...string
+* @return string
+**/
+func dollarTag(texts ...string) string {
+	tag := "$jdb$"
+	for slices.ContainsFunc(texts, func(text string) bool { return strings.Contains(text, tag) }) {
+		tag = tag[:len(tag)-1] + "x$"
+	}
+
+	return tag
 }
 
 /**
@@ -139,27 +178,29 @@ func searchIndexName(model *jdb.Model, expr string) string {
 * @return string
 **/
 func ddlSearchDrop(model *jdb.Model, keep string) string {
-	schema := strings.ReplaceAll(model.Schema, "'", "''")
-	table := strings.ReplaceAll(model.Table, "'", "''")
+	// Nombres comparados como texto en el catalogo: van como literales (quote), no como identificadores.
 	prefix := searchIndexPrefix(model)
-	prefix = strings.ReplaceAll(prefix, "'", "''")
-	keep = strings.ReplaceAll(keep, "'", "''")
 	size := len(prefix)
 	hashStart := size + 1
+	schema := quote(model.Schema)
+	table := quote(model.Table)
+	prefixLit := quote(prefix)
+	keepLit := quote(keep)
+	tag := dollarTag(model.Schema, model.Table, keep)
 	return fmt.Sprintf(`
-DO $jdb$
+DO %s
 DECLARE
 	idx record;
 BEGIN
 	FOR idx IN SELECT schemaname, indexname FROM pg_indexes
-		WHERE lower(schemaname) = lower('%s') AND lower(tablename) = lower('%s')
-		AND left(lower(indexname), %d) = lower('%s') AND substr(indexname, %d) ~ '^[0-9a-f]{8}$'
-		AND lower(indexname) <> lower('%s')
+		WHERE lower(schemaname) = lower(%v) AND lower(tablename) = lower(%v)
+		AND left(lower(indexname), %d) = lower(%v) AND substr(indexname, %d) ~ '^[0-9a-f]{8}$'
+		AND lower(indexname) <> lower(%v)
 	LOOP
 		EXECUTE format('DROP INDEX IF EXISTS %%I.%%I', idx.schemaname, idx.indexname);
 	END LOOP;
 END
-$jdb$;`, schema, table, size, prefix, hashStart, keep)
+%s;`, tag, schema, table, size, prefixLit, hashStart, keepLit, tag)
 }
 
 /**
@@ -183,9 +224,10 @@ func ddlSearch(model *jdb.Model) string {
 		return ddlSearchDrop(model, "")
 	}
 
-	name := searchIndexName(model, expr)
+	key := searchText(fields, true)
+	name := searchIndexName(model, key)
 	table := tableName(model)
-	index := fmt.Sprintf(`CREATE INDEX IF NOT EXISTS %s ON %s USING GIN ((%s) gin_trgm_ops);`, name, table, expr)
+	index := fmt.Sprintf(`CREATE INDEX IF NOT EXISTS %s ON %s USING GIN ((%s) gin_trgm_ops);`, quoteName(name), table, expr)
 	drop := ddlSearchDrop(model, name)
 	result := strs.Append(ddlSearchSetup, index, "\n")
 	return strs.Append(result, drop, "\n")

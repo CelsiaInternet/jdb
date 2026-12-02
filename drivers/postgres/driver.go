@@ -301,9 +301,10 @@ func (s *Params) EmptyModel(model *jdb.Model) error {
 * @return error
 **/
 func (s *Params) MutateModel(model *jdb.Model) error {
-	backupTable := strs.Format(`%s_backup`, tableName(model))
+	backupName := strs.Format(`%s_backup`, model.Table)
+	backupTable := quoteTable(model.Schema, backupName)
 	sql := "\n"
-	sql = strs.Append(sql, s.ddlTableRename(tableName(model), backupTable), "\n")
+	sql = strs.Append(sql, s.ddlTableRename(model, backupName), "\n")
 	sql = strs.Append(sql, s.ddlTable(model), "\n")
 	sql = strs.Append(sql, s.ddlTableInsertTo(model, backupTable), "\n\n")
 	sql = strs.Append(sql, s.ddlTableIndex(model), "\n\n")

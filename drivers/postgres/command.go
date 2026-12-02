@@ -41,7 +41,7 @@ func returningColumns(from *jdb.QlFrom, requested []*jdb.Field) []string {
 			if !isReturnable(field.Name, field.TypeColumn) {
 				continue
 			}
-			result = append(result, strs.Format("'%s', %s", field.Name, field.Name))
+			result = append(result, returningPair(field.Name))
 		}
 		return result
 	}
@@ -50,10 +50,20 @@ func returningColumns(from *jdb.QlFrom, requested []*jdb.Field) []string {
 		if !isReturnable(column.Name, column.TypeColumn) {
 			continue
 		}
-		result = append(result, strs.Format("'%s', %s", column.Name, column.Name))
+		result = append(result, returningPair(column.Name))
 	}
 
 	return result
+}
+
+/**
+* returningPair: Par llave/valor de jsonb_build_object para una columna: la llave como literal (quote) y la columna
+* con quoteName.
+* @param name string
+* @return string
+**/
+func returningPair(name string) string {
+	return strs.Format(`%v, %s`, quote(name), quoteName(name))
 }
 
 /**
@@ -84,7 +94,7 @@ func (s *Params) sqlInsert(command *jdb.Command) (string, []any) {
 				continue
 			}
 
-			columns = append(columns, field.Name)
+			columns = append(columns, quoteName(field.Name))
 			val := quote(val)
 			if slices.Contains(jsonColumnTypes, field.TypeData) {
 				val = fmt.Sprintf(`%v::jsonb`, val)
@@ -100,13 +110,14 @@ func (s *Params) sqlInsert(command *jdb.Command) (string, []any) {
 
 	result := "INSERT INTO %s(\n%s)\nVALUES (%s)\nRETURNING\n%s AS result;"
 	if from.SourceField != nil {
-		columns = append(columns, from.SourceField.Name)
+		source := quoteName(from.SourceField.Name)
+		columns = append(columns, source)
 		arg := strs.Format(`%v`, data.ToString())
 		args = append(args, arg)
 		values = append(values, fmt.Sprintf(`$%d::jsonb`, len(args)))
 		columnsStr := strings.Join(columns, ",\n")
 		valuesStr := strings.Join(values, ",")
-		returnsStr = fmt.Sprintf(`%s || jsonb_build_object(%s)`, from.SourceField.Name, returnsStr)
+		returnsStr = fmt.Sprintf(`%s || jsonb_build_object(%s)`, source, returnsStr)
 		result = strs.Format(result, table, columnsStr, valuesStr, returnsStr)
 	} else {
 		columnsStr := strings.Join(columns, ",\n")
@@ -148,7 +159,7 @@ func (s *Params) sqlUpdate(command *jdb.Command) (string, []any) {
 			if slices.Contains(jsonColumnTypes, field.TypeData) {
 				val = fmt.Sprintf(`%v::jsonb`, val)
 			}
-			set = append(set, strs.Format(`%s = %v`, field.Name, val))
+			set = append(set, strs.Format(`%s = %v`, quoteName(field.Name), val))
 		case jdb.TpAtribute:
 			data.Set(key, val)
 		}
@@ -164,14 +175,14 @@ func (s *Params) sqlUpdate(command *jdb.Command) (string, []any) {
 	table := tableName(from.Model)
 	result := "UPDATE %s\nSET\n%s\nWHERE %s\nRETURNING\njsonb_build_object(%s) AS result;"
 	if from.SourceField != nil {
+		column := quoteName(from.SourceField.Name)
 		if len(data) > 0 {
 			arg := data.ToString()
 			args = append(args, arg)
-			column := from.SourceField.Name
 			set = append(set, fmt.Sprintf(`%s = COALESCE(%s, '{}'::jsonb) || $%d::jsonb`, column, column, len(args)))
 		}
 		result = "UPDATE %s\nSET\n%s\nWHERE %s\nRETURNING\n%s || jsonb_build_object(%s) AS result;"
-		result = strs.Format(result, table, strings.Join(set, ",\n"), where, from.SourceField.Name, strings.Join(returns, ","))
+		result = strs.Format(result, table, strings.Join(set, ",\n"), where, column, strings.Join(returns, ","))
 	} else {
 		result = strs.Format(result, table, strings.Join(set, ",\n"), where, strings.Join(returns, ","))
 	}
@@ -198,7 +209,8 @@ func (s *Params) sqlDelete(command *jdb.Command) (string, []any) {
 	result := "DELETE FROM %s\nWHERE %s\nRETURNING\njsonb_build_object(%s) AS result;"
 	if from.SourceField != nil {
 		result = "DELETE FROM %s\nWHERE %s\nRETURNING\n%s || jsonb_build_object(%s) AS result;"
-		result = strs.Format(result, table, where, from.SourceField.Name, strings.Join(returns, ","))
+		source := quoteName(from.SourceField.Name)
+		result = strs.Format(result, table, where, source, strings.Join(returns, ","))
 	} else {
 		result = strs.Format(result, table, where, strings.Join(returns, ","))
 	}

@@ -66,7 +66,8 @@ items, err := Blacklist.Delete(jdb.KEY).Eq(id).Exec()
 - Listados desde JSON: `jdb.RunQuery(model, query)` con `wheres`, `search` (texto), `selects`, `order_by`, `page` y `rows` (100 por defecto, máximo 1000). Ver `jsql.md` del repo jdb.
 - Un nombre de campo que no resuelve se convierte en **literal de texto** (`'age'`), no en columna: escribe los nombres exactos. Rutas JSON: `_data.a.b` o `_data->'a'->>'b'`.
 - `Ql` y `Command` son builders mutables: crea uno nuevo por consulta y no lo reutilices después de ejecutarlo.
-- Los valores de WHERE se incrustan en el SQL (no son argumentos enlazados): nunca pases datos del usuario a `CALC(…)`, a una agregación ni como nombre de campo.
+- Los valores de WHERE se incrustan en el SQL como literales escapados (no son argumentos enlazados): nunca pases datos del usuario a `CALC(…)`, al valor string de una agregación (es SQL crudo) ni como nombre de campo, schema, modelo o atributo.
+- Alias (`campo:alias` en `selects`, alias de `SUM(…, "alias")`): solo identificadores simples (`jdb.ValidAlias`). Un `campo:alias` inválido no se resuelve (el select se descarta) y una agregación con alias inválido usa su nombre. En Postgres el alias sale en minúsculas.
 
 ### 4. Defectos conocidos que debes esquivar
 
@@ -83,6 +84,9 @@ Verificados en jdb v1.0.115 (2026-11-17). Antes de depender de uno, o de corregi
 | `GetSchema("sinPunto")`, `From(<nombre desconocido>)` y `Detail(<campo desconocido>)` hacen panic | Valida el nombre antes de llamarlos. |
 | En la consulta JSON (`Ql.Query`), `limit > 1` devuelve una sola fila o hace panic | Pasa `limit: 0` para todas las filas, o usa `RunQuery`. |
 | `ModelCommand` (HTTP): `update` y `delete` no cambian nada | Usa la API fluida (`Update(...).Where(...)`, `Delete(...)`). |
+| Postgres no enlaza los valores (`$n`) | No pases entrada de un cliente a `CALC`, a una agregación ni como nombre de campo. Los nombres de schema, tabla, columna y atributo ya van escapados (un nombre fuera de `^[A-Za-z_][A-Za-z0-9_]*$` solo genera un aviso), pero valida igual los que vengan de un cliente. |
+| Postgres: `Where` sobre un atributo usa `COALESCE(...)` y no aprovecha su índice; `DefineIndex` sobre un atributo no crea índice | Para buscar por atributo con índice, usa `DefineSearch` o una columna real. |
+| `like`/`search` no escapan `%` ni `_` | Si el valor viene de un cliente y debe ser literal, escápalos tú. |
 
 ### 5. Paquetes de funcionalidad
 

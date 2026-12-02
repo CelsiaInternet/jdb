@@ -116,6 +116,7 @@ func NewTable(db *DB, table string) *Model {
 	}
 	name := list[1]
 	schemaName := list[0]
+	warnName("model", name)
 
 	schema := NewSchema(db, schemaName)
 	now := timezone.NowTime()
@@ -173,6 +174,7 @@ func NewModel(schema *Schema, name string, version int) *Model {
 		return schema.Db.models[idx]
 	}
 
+	warnName("model", name)
 	now := timezone.NowTime()
 	result := &Model{
 		Db:                  schema.Db,
@@ -705,11 +707,15 @@ func (s *Model) getField(name string, isCreate bool) *Field {
 		return GetField(result)
 	}
 
-	split := strings.Split(name, ":")
+	// «campo:alias»: el alias llega del cliente (selects de RunQuery, select/group_by de Ql.Query) y el driver
+	// lo escribe en el SQL; si no es un identificador simple, el campo no se resuelve y el select se descarta.
 	as := name
-	if len(split) > 1 {
-		name = split[0]
-		as = split[1]
+	if field, alias, ok := strings.Cut(name, ":"); ok {
+		if !ValidAlias(alias) {
+			return nil
+		}
+		name = field
+		as = alias
 	}
 
 	result := getField(name)

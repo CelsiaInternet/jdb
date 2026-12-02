@@ -117,18 +117,19 @@ func asField(field jdb.Field) string {
 	}
 
 	if len(field.Path) > 0 {
-		// Ruta JSON dentro de la columna: se lee como texto (#>>). Las llaves ya vienen validadas por jdb.
-		column := strs.Append(tableAlias, field.Name, ".")
-		result := strs.Format(`%s#>>'{%s}'`, column, strings.Join(field.Path, ","))
+		// Ruta JSON dentro de la columna: se lee como texto (#>>), con la ruta escapada.
+		column := strs.Append(tableAlias, quoteName(field.Name), ".")
+		result := strs.Format(`%s#>>%s`, column, jsonPath(field.Path...))
 		return result
 	}
 
 	if field.TypeColumn == jdb.TpColumn {
-		result := strs.Append(tableAlias, field.Name, ".")
+		result := strs.Append(tableAlias, quoteName(field.Name), ".")
 		return result
 	} else if field.TypeColumn == jdb.TpAtribute && field.Model != nil && field.Model.SourceField != nil {
-		source := strs.Append(tableAlias, field.Model.SourceField.Name, ".")
-		result := strs.Format(`%s#>>'{%s}'`, source, field.Name)
+		// La llave del atributo puede venir de datos (atributos definidos en tiempo de ejecucion): va escapada.
+		source := strs.Append(tableAlias, quoteName(field.Model.SourceField.Name), ".")
+		result := strs.Format(`%s#>>%s`, source, jsonPath(field.Name))
 		result = strs.Format(`COALESCE(%s, %v)`, result, quote(field.Default))
 		return result
 	}
@@ -151,7 +152,7 @@ func aliasAsField(field jdb.Field) string {
 		return result
 	}
 
-	return strs.Append(result, alias, " AS ")
+	return strs.Append(result, quoteAlias(alias), " AS ")
 }
 
 /**
@@ -256,7 +257,7 @@ func aliasAsAgregation(agg *jdb.Agregation) string {
 		return result
 	}
 
-	return strs.Append(result, agg.As, " AS ")
+	return strs.Append(result, quoteAlias(agg.As), " AS ")
 }
 
 /**
@@ -308,9 +309,9 @@ func (s *Params) sqlAtributes(selects []interface{}) string {
 			}
 			def := asField(*v)
 			if v.As != "" {
-				def = fmt.Sprintf(`'%s', %s`, v.As, def)
+				def = fmt.Sprintf(`%s, %s`, quote(v.As), def)
 			} else {
-				def = fmt.Sprintf(`'%s', %s`, v.Name, def)
+				def = fmt.Sprintf(`%s, %s`, quote(v.Name), def)
 			}
 			result = strs.Append(result, def, ",\n")
 		case jdb.Field:
@@ -320,25 +321,25 @@ func (s *Params) sqlAtributes(selects []interface{}) string {
 			}
 			def := asField(v)
 			if v.As != "" {
-				def = fmt.Sprintf(`'%s', %s`, v.As, def)
+				def = fmt.Sprintf(`%s, %s`, quote(v.As), def)
 			} else {
-				def = fmt.Sprintf(`'%s', %s`, v.Name, def)
+				def = fmt.Sprintf(`%s, %s`, quote(v.Name), def)
 			}
 			result = strs.Append(result, def, ",\n")
 		case *jdb.Agregation:
 			def := asAgregation(v)
 			if v.As != "" {
-				def = fmt.Sprintf(`'%s', %s`, v.As, def)
+				def = fmt.Sprintf(`%s, %s`, quote(v.As), def)
 			} else {
-				def = fmt.Sprintf(`'%s', %s`, agregationName(v), def)
+				def = fmt.Sprintf(`%s, %s`, quote(agregationName(v)), def)
 			}
 			result = strs.Append(result, def, ",\n")
 		case jdb.Agregation:
 			def := asAgregation(&v)
 			if v.As != "" {
-				def = fmt.Sprintf(`'%s', %s`, v.As, def)
+				def = fmt.Sprintf(`%s, %s`, quote(v.As), def)
 			} else {
-				def = fmt.Sprintf(`'%s', %s`, agregationName(&v), def)
+				def = fmt.Sprintf(`%s, %s`, quote(agregationName(&v)), def)
 			}
 			result = strs.Append(result, def, ",\n")
 		}
@@ -353,22 +354,6 @@ func (s *Params) sqlAtributes(selects []interface{}) string {
 		}
 	}
 	result = strs.Append(result, "result", " AS ")
-
-	return result
-}
-
-/**
-* fieldsToSelects converts a plain []*jdb.Field (e.g. Ql.Groups) into the
-* []interface{} shape shared with Ql.Selects, so both can be rendered by the
-* same sqlColumns.
-* @param fields []*jdb.Field
-* @return []interface{}
-**/
-func fieldsToSelects(fields []*jdb.Field) []interface{} {
-	result := make([]interface{}, len(fields))
-	for i, field := range fields {
-		result[i] = field
-	}
 
 	return result
 }
@@ -652,9 +637,9 @@ func whereValue(val interface{}) string {
 	case jdb.TextSearch:
 		return searchExpr(v.Fields)
 	case jdb.Column:
-		return v.Name
+		return quoteName(v.Name)
 	case *jdb.Column:
-		return v.Name
+		return quoteName(v.Name)
 	case []interface{}:
 		parts := make([]string, len(v))
 		for i, vl := range v {
@@ -753,8 +738,13 @@ func (s *Params) sqlGroupBy(ql *jdb.Ql) string {
 		return ""
 	}
 
+	// GROUP BY lleva solo la expresion de cada campo: un alias aqui es SQL invalido.
 	result := ""
-	columns := s.sqlColumns(fieldsToSelects(ql.Groups))
+	columns := ""
+	for _, field := range ql.Groups {
+		def := asField(*field)
+		columns = strs.Append(columns, def, ",\n")
+	}
 	if len(columns) == 0 {
 		return result
 	}

@@ -3,9 +3,36 @@ package jdb
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 
+	"github.com/celsiainternet/elvis/console"
 	"github.com/celsiainternet/elvis/et"
 )
+
+// aliasPattern: un alias de select o de agregacion es un identificador simple; el driver lo escribe en el SQL.
+var aliasPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+/**
+* ValidAlias: Indica si el texto es un alias valido (letra o _ seguida de letras, digitos o _).
+* @param as string
+* @return bool
+**/
+func ValidAlias(as string) bool {
+	return aliasPattern.MatchString(as)
+}
+
+/**
+* warnName: Avisa con console cuando el nombre de un schema, modelo, columna o atributo no es un identificador simple
+* (ValidAlias). No lo rechaza ni devuelve error: el driver escribe los nombres escapados.
+* @param kind, name string
+**/
+func warnName(kind, name string) {
+	if ValidAlias(name) {
+		return
+	}
+
+	console.AlertF(MSG_NAME_NOT_IDENTIFIER, kind, name)
+}
 
 type Field struct {
 	Model      *QlFrom     `json:"model"`

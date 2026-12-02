@@ -1,8 +1,6 @@
 package postgres
 
 import (
-	"fmt"
-
 	"github.com/celsiainternet/elvis/et"
 	"github.com/celsiainternet/elvis/strs"
 	"github.com/celsiainternet/elvis/utility"
@@ -125,12 +123,12 @@ func (s *Params) defaultValue(tp jdb.TypeData) interface{} {
 }
 
 /**
-* tableName
+* tableName: Tabla del modelo como "schema"."tabla", entre comillas y en minusculas (quoteTable).
 * @param model *jdb.Model
 * @return string
 **/
 func tableName(model *jdb.Model) string {
-	return fmt.Sprintf(`%s.%s`, model.Schema, model.Table)
+	return quoteTable(model.Schema, model.Table)
 }
 
 /**
@@ -166,7 +164,7 @@ func (s *Params) ddlTable(model *jdb.Model) string {
 	var columnsDef string
 	for _, column := range model.GetColumns() {
 		if column.TypeColumn == jdb.TpColumn {
-			def := strs.Format("\n\t%s %s DEFAULT %v", column.Name, s.typeData(column.TypeData), s.defaultValue(column.TypeData))
+			def := strs.Format("\n\t%s %s DEFAULT %v", quoteName(column.Name), s.typeData(column.TypeData), s.defaultValue(column.TypeData))
 			columnsDef = strs.Append(columnsDef, def, ",")
 		}
 	}
@@ -176,12 +174,12 @@ func (s *Params) ddlTable(model *jdb.Model) string {
 }
 
 /**
-* ddlTableRename
-* @param oldName string, newName string
+* ddlTableRename: Renombra la tabla del modelo; el nombre nuevo va sin schema (Postgres no acepta uno en RENAME TO).
+* @param model *jdb.Model, newName string
 * @return string
 **/
-func (s *Params) ddlTableRename(oldName, newName string) string {
-	result := strs.Format(`ALTER TABLE %s RENAME TO %s;`, oldName, newName)
+func (s *Params) ddlTableRename(model *jdb.Model, newName string) string {
+	result := strs.Format(`ALTER TABLE %s RENAME TO %s;`, tableName(model), quoteName(newName))
 
 	return result
 }
@@ -195,7 +193,7 @@ func (s *Params) ddlTableInsertTo(model *jdb.Model, tableOrigin string) string {
 	fields := ""
 	for _, column := range model.GetColumns() {
 		if column.TypeColumn == jdb.TpColumn {
-			fields = strs.Append(fields, strs.Format("%s", column.Name), ", ")
+			fields = strs.Append(fields, quoteName(column.Name), ", ")
 		}
 	}
 	result := strs.Format("INSERT INTO %s (%s)\nSELECT %s FROM %s;", tableName(model), fields, fields, tableOrigin)

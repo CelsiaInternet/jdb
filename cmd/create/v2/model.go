@@ -759,34 +759,6 @@ func Delete$2(id string) (et.Item, error) {
 }
 
 /**
-* All$2: Lista paginada del proyecto. state "" = activos, "*" = todos
-* menos los marcados para borrar; search filtra por name (LIKE).
-* @param projectId, state, search string, page, rows int
-* @return et.List, error
-**/
-func All$2(projectId, state, search string, page, rows int) (et.List, error) {
-	if state == "" {
-		state = utility.ACTIVE
-	}
-
-	ql := $2.
-		Where(jdb.PROJECT_ID).Eq(projectId)
-	if state == "*" {
-		ql.And(jdb.STATUS_ID).Neg(utility.FOR_DELETE)
-	} else {
-		ql.And(jdb.STATUS_ID).Eq(state)
-	}
-
-	if search != "" {
-		ql.And("name").Like("%" + search + "%")
-	}
-
-	return ql.
-		OrderByAsc("name").
-		List(page, rows)
-}
-
-/**
 * Query$2: Consulta en formato JSON (wheres, selects, order_by, page, rows),
 * ver jsql.md en el repo de jdb.
 * @param query et.Json
@@ -906,27 +878,6 @@ func (rt *Router) delete$2(w http.ResponseWriter, r *http.Request) {
 }
 
 /**
-* all$2: GET /?project_id=&state=&search=&page=&rows=.
-* @param w http.ResponseWriter, r *http.Request
-**/
-func (rt *Router) all$2(w http.ResponseWriter, r *http.Request) {
-	query := response.GetQuery(r)
-	projectId := query.Str(jdb.PROJECT_ID)
-	state := query.Str("state")
-	search := query.Str("search")
-	page := query.ValInt(1, "page")
-	rows := query.ValInt(30, "rows")
-
-	result, err := models.All$2(projectId, state, search, page, rows)
-	if err != nil {
-		response.HTTPError(w, r, http.StatusBadRequest, err.Error())
-		return
-	}
-
-	response.LIST(w, r, http.StatusOK, result)
-}
-
-/**
 * query$2: POST /query, body con wheres, selects, order_by, page y rows.
 * @param w http.ResponseWriter, r *http.Request
 **/
@@ -952,7 +903,6 @@ func (rt *Router) query$2(w http.ResponseWriter, r *http.Request) {
 	er.ProtectRoute(r, er.Post, "/$3", rt.upsert$2, PackageName, PackagePath, host)
 	er.ProtectRoute(r, er.Put, "/$3/state/{id}", rt.state$2, PackageName, PackagePath, host)
 	er.ProtectRoute(r, er.Delete, "/$3/{id}", rt.delete$2, PackageName, PackagePath, host)
-	er.ProtectRoute(r, er.Get, "/$3", rt.all$2, PackageName, PackagePath, host)
 	er.ProtectRoute(r, er.Post, "/$3/query", rt.query$2, PackageName, PackagePath, host)
 **/
 `
@@ -1048,7 +998,6 @@ func (rt *Router) Routes() http.Handler {
 	er.ProtectRoute(r, er.Post, "/", rt.upsert$2, PackageName, PackagePath, host)
 	er.ProtectRoute(r, er.Put, "/state/{id}", rt.state$2, PackageName, PackagePath, host)
 	er.ProtectRoute(r, er.Delete, "/{id}", rt.delete$2, PackageName, PackagePath, host)
-	er.ProtectRoute(r, er.Get, "/", rt.all$2, PackageName, PackagePath, host)
 	er.ProtectRoute(r, er.Post, "/query", rt.query$2, PackageName, PackagePath, host)
 
 	ctx := context.Background()
@@ -1196,7 +1145,6 @@ const modelDbRoutes = `	// $1
 	er.ProtectRoute(r, er.Post, "/$2", rt.upsert$1, PackageName, PackagePath, host)
 	er.ProtectRoute(r, er.Put, "/$2/state/{id}", rt.state$1, PackageName, PackagePath, host)
 	er.ProtectRoute(r, er.Delete, "/$2/{id}", rt.delete$1, PackageName, PackagePath, host)
-	er.ProtectRoute(r, er.Get, "/$2", rt.all$1, PackageName, PackagePath, host)
 	er.ProtectRoute(r, er.Post, "/$2/query", rt.query$1, PackageName, PackagePath, host)
 `
 

@@ -18,6 +18,7 @@ func (s *Model) defineColumnIdx(name string, typeData TypeData, idx int) *Column
 		return result
 	}
 
+	warnName("column", name)
 	result = newColumn(s, name, "", TpColumn, typeData, typeData.DefaultValue())
 	if idx == -1 {
 		s.addColumn(result)

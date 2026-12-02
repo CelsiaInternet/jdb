@@ -32,6 +32,7 @@ func NewSchema(db *DB, name string) *Schema {
 		return db.schemas[idx]
 	}
 
+	warnName("schema", name)
 	now := timezone.NowTime()
 	result := &Schema{
 		Db:        db,

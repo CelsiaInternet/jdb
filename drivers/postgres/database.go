@@ -8,6 +8,7 @@ import (
 	"github.com/celsiainternet/elvis/console"
 	"github.com/celsiainternet/elvis/envar"
 	jdb "github.com/celsiainternet/jdb/jdb"
+	"github.com/lib/pq"
 )
 
 /**
@@ -55,6 +56,24 @@ func (s *Params) ExistDatabase(db *sql.DB, name string) (bool, error) {
 }
 
 /**
+* createDatabaseSql: Sentencia CREATE DATABASE con el nombre como identificador entre comillas (conserva mayusculas).
+* @param name string
+* @return string
+**/
+func createDatabaseSql(name string) string {
+	return fmt.Sprintf(`CREATE DATABASE %s;`, pq.QuoteIdentifier(name))
+}
+
+/**
+* dropDatabaseSql: Sentencia DROP DATABASE con el nombre como identificador entre comillas.
+* @param name string
+* @return string
+**/
+func dropDatabaseSql(name string) string {
+	return fmt.Sprintf(`DROP DATABASE %s;`, pq.QuoteIdentifier(name))
+}
+
+/**
 * CreateDatabase
 * @param db *sql.DB, name string
 * @return error
@@ -69,7 +88,7 @@ func (s *Params) CreateDatabase(db *sql.DB, name string) error {
 		return nil
 	}
 
-	sql := fmt.Sprintf(`CREATE DATABASE %s;`, name)
+	sql := createDatabaseSql(name)
 	_, err = db.Exec(sql)
 	if err != nil {
 		return err
@@ -95,7 +114,7 @@ func (s *Params) DropDatabase(db *sql.DB, name string) error {
 		return nil
 	}
 
-	sql := fmt.Sprintf(`DROP DATABASE %s;`, name)
+	sql := dropDatabaseSql(name)
 	_, err = db.Exec(sql)
 	if err != nil {
 		return err

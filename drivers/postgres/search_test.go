@@ -27,13 +27,13 @@ func TestWhereTextSearchSql(t *testing.T) {
 	}{
 		{"texto sin tildes ni mayusculas", func(where *jdb.QlWhere) {
 			where.Where(&jdb.TextSearch{Fields: searchFields("A")}).Search("Gómez")
-		}, `public.jdb_unaccent(lower(COALESCE(A.name::text, '') || ' ' || COALESCE(A._data#>>'{email}', ''))) LIKE '%' || public.jdb_unaccent(lower('Gómez')) || '%'`},
+		}, `public.jdb_unaccent(lower(COALESCE(A."name"::text, '') || ' ' || COALESCE(A."_data"#>>'{"email"}', ''))) LIKE '%' || public.jdb_unaccent(lower('Gómez')) || '%'`},
 		{"sin campos no encuentra nada", func(where *jdb.QlWhere) {
 			where.Where(&jdb.TextSearch{}).Search("ana")
 		}, `FALSE`},
 		{"search en un campo sigue siendo ILIKE", func(where *jdb.QlWhere) {
 			where.Where(searchFields("A")[0]).Search("ana")
-		}, `A.name ILIKE '%' || 'ana' || '%'`},
+		}, `A."name" ILIKE '%' || 'ana' || '%'`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

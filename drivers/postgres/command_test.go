@@ -78,7 +78,7 @@ func TestSqlUpdateDynamicAtributes(t *testing.T) {
 	command.Where("_id").Eq("1")
 
 	sql, args := (&Params{}).sqlUpdate(command)
-	if !strings.Contains(sql, "_data = COALESCE(_data, '{}'::jsonb) || $1::jsonb") {
+	if !strings.Contains(sql, `"_data" = COALESCE("_data", '{}'::jsonb) || $1::jsonb`) {
 		t.Errorf("source merge missing:\n%s", sql)
 	}
 

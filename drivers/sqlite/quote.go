@@ -93,9 +93,44 @@ func quote(val interface{}) any {
 	case nil:
 		return "NULL"
 	default:
-		logs.Errorf("Quote", "type:%v, value:%v", reflect.TypeOf(v), v)
-		return val
+		return quoteOther(val)
 	}
+}
+
+/**
+* quoteOther: Literal para un tipo que quote no contempla (tipos propios, punteros, structs): nunca devuelve el
+* valor crudo. Tipos con base string, numero o bool se tratan como su base; el resto se serializa a JSON y se
+* escapa como texto.
+* @param val interface{}
+* @return any
+**/
+func quoteOther(val interface{}) any {
+	rv := reflect.ValueOf(val)
+	switch rv.Kind() {
+	case reflect.Pointer, reflect.Interface:
+		if rv.IsNil() {
+			return quote(nil)
+		}
+		return quote(rv.Elem().Interface())
+	case reflect.String:
+		return quote(rv.String())
+	case reflect.Bool:
+		return quote(rv.Bool())
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return rv.Int()
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		return rv.Uint()
+	case reflect.Float32, reflect.Float64:
+		return rv.Float()
+	}
+
+	bt, err := json.Marshal(val)
+	if err != nil {
+		logs.Errorf("Quote", "type:%v, value:%v, error marshalling: %v", reflect.TypeOf(val), val, err)
+		return quote(fmt.Sprintf("%v", val))
+	}
+
+	return quote(string(bt))
 }
 
 func quoteValue(v jdb.Value) any {

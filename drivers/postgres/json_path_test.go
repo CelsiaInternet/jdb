@@ -31,10 +31,10 @@ func TestWhereJsonPathSql(t *testing.T) {
 		where func(where *jdb.QlWhere)
 		want  string
 	}{
-		{"texto", func(where *jdb.QlWhere) { where.Where(pathField("oss_order_id")).Eq("O-2") }, `A._data#>>'{sync_external,oss_order_id}'='O-2'`},
-		{"numero", func(where *jdb.QlWhere) { where.Where(pathField("attempts")).More(2) }, `(A._data#>>'{sync_external,attempts}')::numeric>2`},
-		{"booleano", func(where *jdb.QlWhere) { where.Where(pathField("done")).Eq(true) }, `(A._data#>>'{sync_external,done}')::boolean=true`},
-		{"lista de numeros", func(where *jdb.QlWhere) { where.Where(pathField("attempts")).In(1, 2) }, `(A._data#>>'{sync_external,attempts}')::numeric IN (1, 2)`},
+		{"texto", func(where *jdb.QlWhere) { where.Where(pathField("oss_order_id")).Eq("O-2") }, `A."_data"#>>'{"sync_external","oss_order_id"}'='O-2'`},
+		{"numero", func(where *jdb.QlWhere) { where.Where(pathField("attempts")).More(2) }, `(A."_data"#>>'{"sync_external","attempts"}')::numeric>2`},
+		{"booleano", func(where *jdb.QlWhere) { where.Where(pathField("done")).Eq(true) }, `(A."_data"#>>'{"sync_external","done"}')::boolean=true`},
+		{"lista de numeros", func(where *jdb.QlWhere) { where.Where(pathField("attempts")).In(1, 2) }, `(A."_data"#>>'{"sync_external","attempts"}')::numeric IN (1, 2)`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -59,11 +59,11 @@ func TestWhereConcatSql(t *testing.T) {
 	}{
 		{"columna y atributo", func(where *jdb.QlWhere) {
 			where.Where(jdb.NewConcat(name, email)).Like("%ana%")
-		}, `concat_ws(' ', A.name, COALESCE(A._data#>>'{email}', '')) ILIKE '%ana%'`},
+		}, `concat_ws(' ', A."name", COALESCE(A."_data"#>>'{"email"}', '')) ILIKE '%ana%'`},
 		{"con alcance", func(where *jdb.QlWhere) {
 			where.Where(name).Eq("x")
 			where.Where(jdb.NewConcat(name)).Like("%ana%")
-		}, `A.name='x' AND concat_ws(' ', A.name) ILIKE '%ana%'`},
+		}, `A."name"='x' AND concat_ws(' ', A."name") ILIKE '%ana%'`},
 		{"sin campos", func(where *jdb.QlWhere) { where.Where(jdb.NewConcat()).Like("%ana%") }, `'' ILIKE '%ana%'`},
 	}
 	for _, c := range cases {
@@ -85,7 +85,7 @@ func TestWhereSearchSql(t *testing.T) {
 	where.Wheres[0].Operator = jdb.Search
 
 	got := whereConditions(where)
-	want := `A.title ILIKE '%' || 'o''brien' || '%'`
+	want := `A."title" ILIKE '%' || 'o''brien' || '%'`
 	if normalize(got) != normalize(want) {
 		t.Fatalf("got %s, want %s", got, want)
 	}

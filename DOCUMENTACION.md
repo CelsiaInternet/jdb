@@ -471,7 +471,7 @@ r.Post("/model/describe", jdb.ModelDescribe)
 | `Params.ExistDatabase`, `CreateDatabase`, `DropDatabase`, `DropSchema`        | Gestión de bases de datos y schemas                                           |
 | `JsonQuote`, `EscapeJSON`, `Normalize`                                        | Utilidades de escape de valores                                               |
 
-Con `DefineSearch`, `Init()` crea si faltan las extensiones `pg_trgm` y `unaccent`, la función `public.jdb_unaccent` y el índice GIN de trigramas de la búsqueda (también en tablas ya creadas): el usuario necesita permiso `CREATE` en la base.
+Con `DefineSearch`, `Init()` crea si faltan las extensiones `pg_trgm` y `unaccent`, la función `public.jdb_unaccent` y el índice GIN de trigramas de la búsqueda (también en tablas ya creadas): el usuario necesita permiso `CREATE` en la base. Las extensiones pueden estar en cualquier schema, aunque no esté en el `search_path` de la conexión (por ejemplo, las creó otro servicio en el suyo): el índice usa `gin_trgm_ops` con el schema de `pg_trgm` y `jdb_unaccent` llama a `unaccent` con su schema. Si una extensión se mueve (`ALTER EXTENSION … SET SCHEMA`), el siguiente `Init()` actualiza `jdb_unaccent` (hace falta ser su dueño) y conserva el índice.
 
 ```go
 import _ "github.com/celsiainternet/jdb/drivers/postgres" // registra el driver

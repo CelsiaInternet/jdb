@@ -16,7 +16,8 @@ const searchFunction = "public.jdb_unaccent"
 /* ddlSearchSetup: extensiones y funcion de la busqueda; idempotente. La funcion llama a unaccent con su esquema y
  * su diccionario calificados, para que el indice no dependa del search_path. Si la funcion ya existe pero apunta a
  * otro esquema (la extension se movio con ALTER EXTENSION ... SET SCHEMA), se reemplaza con la misma firma: los
- * indices que la usan se conservan. Sin permiso para reemplazarla (otro dueño) solo avisa. */
+ * indices que la usan se conservan. Sin permiso para reemplazarla (otro dueño) el bloque solo avisa (WARNING), pero
+ * la funcion sigue apuntando al esquema anterior y la busqueda falla hasta que su dueño la actualice. */
 const ddlSearchSetup = `
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE EXTENSION IF NOT EXISTS unaccent;

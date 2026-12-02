@@ -115,7 +115,7 @@ list, err := jdb.RunQuery(customers, query)
 | --- | --- | --- |
 | `wheres` | lista de condiciones | Se aplican **en orden**. El primer elemento abre el `WHERE` y los siguientes sin conector se unen con `AND`. |
 | `{ "and": {...} }` / `{ "or": {...} }` | elemento de `wheres` | Une la condición con `AND` u `OR`. Va **un objeto** con una condición, no una lista. |
-| `search` | texto (no objeto) | Búsqueda en los campos de `DefineSearch` del modelo: una condición `AND` por palabra (hasta 10; vacío no filtra). En Postgres sin tildes ni mayúsculas y con índice de trigramas. Si el modelo no declaró campos, no devuelve nada. Ver README › Búsqueda. |
+| `search` | texto (no objeto) | Búsqueda en los campos de `DefineSearch` del modelo: una condición `AND` por palabra (hasta 10; vacío no filtra). En Postgres sin tildes ni mayúsculas y con índice de trigramas. Si el modelo no declaró campos, no devuelve nada. Ver DOCUMENTACION.md › Búsqueda. |
 | `selects` | lista de nombres | Columnas a devolver. Si se omite, devuelve el registro completo con los atributos de `_data`, sin las columnas ocultas (`DefineHidden`). Un nombre que no existe o una columna oculta se ignoran (F-109); una oculta en `wheres` da error. |
 | `order_by` | `{ "asc": [...], "desc": [...] }` | Cada columna se valida: un nombre que no existe o un campo oculto (`DefineHidden`, `idx`, `jdbid`, ruta JSON dentro de una columna oculta) devuelve el error `Columna no válida en el query (x)` (ocultas: desde F-109, 2026-12-02). Aplica primero `asc` y luego `desc`. |
 | `page` | entero | Página, desde 1. Por defecto 1. |
@@ -173,7 +173,7 @@ list, err := jdb.RunQuery(roles, query, rollup)
 
 ### `linq.RunQuery` de elvis
 
-`elvis/linq/jsql.go` replica este contrato para los modelos `linq` de elvis, sin `search`, `isNull`, `notNull`, `notIn`, `between` ni `join`, con paréntesis alrededor de las condiciones cuando hay un `or` y con error ante un campo desconocido u oculto en `selects`. La comparación completa está en el README › Consultas en JSON (`RunQuery`).
+`elvis/linq/jsql.go` replica este contrato para los modelos `linq` de elvis, sin `search`, `isNull`, `notNull`, `notIn`, `between` ni `join`, con paréntesis alrededor de las condiciones cuando hay un `or` y con error ante un campo desconocido u oculto en `selects`. La comparación completa está en DOCUMENTACION.md › Consultas en JSON (`RunQuery`).
 
 ---
 

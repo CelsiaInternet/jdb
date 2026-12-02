@@ -32,7 +32,7 @@ go vet ./...        # clean at HEAD
 # Run the dev sandbox (needs a live Postgres via env vars, see below)
 gofmt -w . && go run --race ./cmd/test
 
-# Release a patch version (increments X.Y.Z+1, rewrites the README badge, tags, pushes tags)
+# Release a patch version (increments X.Y.Z+1, rewrites the `@vX.Y.Z` of the README install line, tags, pushes tags)
 git add . && git commit -m 'Update version' && ./version.sh --r
 ./version.sh --n    # minor bump (X.Y+1.0)
 ./version.sh --m    # major bump (X+1.0.0)
@@ -182,11 +182,13 @@ Verified 2026-09-22 (core items re-verified 2026-11-04 on `ac5d257`, now committ
 
 ## Doc drift
 
-`README.md` (Spanish, user-facing; no English README exists) and `jsql.md` were re-checked against the code on 2026-11-17 (RunQuery contract, hidden/calc columns, indices, hooks, transactions, sentinel errors, comparison with elvis `linq.RunQuery`). `agentsguide/JDB.md` (embedded with `go:embed` and installed into consumers) was updated the same day. `version.sh` replaces **every** occurrence of the current version string in `README.md` (badge, `go get` snippet), so do not write the current version in README prose. Still re-verify an example before copying it: the repo changes daily.
+Since 2026-12-02 `README.md` holds **only the install chapter** (badges + `## Instalación` + a link); the library documentation (Spanish, user-facing, no English version) lives in **`DOCUMENTACION.md`** (not in `.gitignore`). `DOCUMENTACION.md` (then the README) and `jsql.md` were re-checked against the code on 2026-11-17 (RunQuery contract, hidden/calc columns, indices, hooks, transactions, sentinel errors, comparison with elvis `linq.RunQuery`). `agentsguide/JDB.md` (embedded with `go:embed` and installed into consumers) was updated the same day. `version.sh` (`update_readmes`) rewrites every `@vX.Y.Z` in `README.md`/`README.es.md` (the `go get` line), not the badge and not `DOCUMENTACION.md`; do not write `@v<version>` anywhere else in the README. Still re-verify an example before copying it: the repo changes daily.
 
 ## Uncommitted changes (after v1.0.124, as of 2026-12-02)
 
 - F-109 security fixes (2026-12-02): `jdb/command-where.go` (S1), `jdb/jdb.go` (S1 `commandsTx`, S2 deprecations, S7 `GetSchema`), `jdb/ql-query.go` (S3 `FirstTx`/`LastTx`/`setLimitTx`, S4 `setQueryWheres`, `queryTx`), `jdb/ql-select.go` (S4 `visibleSelects`, S7 `Detail`), `jdb/jsql.go` (S4, S7 nil model), `jdb/ql.go` (S7 `From`, `GetModel`), `jdb/query.go` (S5), `jdb/msg.go` (`MSG_WHERE_FIELD_NOT_FOUND`, `MSG_QUERY_HIDDEN_FIELD`), `drivers/postgres/driver.go` + `msg.go` (S6), new tests `drivers/sqlite/security_test.go`, `drivers/postgres/dsn_test.go`; docs `README.md`, `agentsguide/JDB.md`, `jsql.md`, `CLAUDE.md`. Follow-up (same day): `jdb/ql-query.go` (`setLimitTx` rows), `jdb/ql-orderby.go`/`ql-groupby.go` (hidden dropped), `jdb/ql-select.go` (`visibleNames`), `jdb/jsql.go` (`queryOrderBy`), `jdb/command-where.go` (hidden rejected), `jdb/jdb.go` (`commandsTx` pre-validation, `hideRows`). See "Security fixes (F-109)".
+
+- Docs split (2026-12-02): `README.md` keeps only the install chapter; everything else moved verbatim to the new `DOCUMENTACION.md` (references updated in `jsql.md` and this file).
 
 Committed since the list below was written (HEAD `fe8cc03`, 2026-12-02): F-101 and the other items below.
 
@@ -200,7 +202,7 @@ Committed since the list below was written (HEAD `fe8cc03`, 2026-12-02): F-101 a
 
 ### `jdb.RunQuery` vs elvis `linq.RunQuery`
 
-`library/elvis/linq/jsql.go` (untracked in elvis as of 2026-11-17) mirrors this contract for elvis `linq` models. Same: `wheres` list with `eq/neg/more/less/moreEq/lessEq/like/in`, `and`/`or`/`concat`, `selects`, `order_by` (validated), `page`, `rows`/`limit` (100/1000), `et.List`. Elvis takes root `search` only as catalog's object `{value, fields}` (each word an ILIKE over the concatenated fields, ANDed after the wheres; added 2026-11-17, F-15), not as jdb's plain string nor as an operator; it lacks `isNull`, `notNull` (and, like jdb, `notIn`/`between`); it wraps the `wheres` in parentheses when any is `or`, turns several operators on one column into separate `AND` conditions, ignores unknown or hidden columns in `wheres`, errors on unknown/hidden `selects`, and its variadic argument is fixed `wheres ...*Where` (jdb: `rollups ...*Rollup`). README › Consultas en JSON has the table.
+`library/elvis/linq/jsql.go` (untracked in elvis as of 2026-11-17) mirrors this contract for elvis `linq` models. Same: `wheres` list with `eq/neg/more/less/moreEq/lessEq/like/in`, `and`/`or`/`concat`, `selects`, `order_by` (validated), `page`, `rows`/`limit` (100/1000), `et.List`. Elvis takes root `search` only as catalog's object `{value, fields}` (each word an ILIKE over the concatenated fields, ANDed after the wheres; added 2026-11-17, F-15), not as jdb's plain string nor as an operator; it lacks `isNull`, `notNull` (and, like jdb, `notIn`/`between`); it wraps the `wheres` in parentheses when any is `or`, turns several operators on one column into separate `AND` conditions, ignores unknown or hidden columns in `wheres`, errors on unknown/hidden `selects`, and its variadic argument is fixed `wheres ...*Where` (jdb: `rollups ...*Rollup`). DOCUMENTACION.md › Consultas en JSON has the table.
 
 ## Environment variables
 

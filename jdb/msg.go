@@ -60,4 +60,6 @@ var (
 	MSG_LIMIT_IS_GREATER_THAN_COUNT = "Limit is greater than count"
 	MSG_RESULT_IS_NOT_OK            = "Result is not ok"
 	MSG_QUERY_COLUMN_NOT_VALID      = "Columna no válida en el query (%s)"
+	MSG_WHERE_FIELD_NOT_FOUND       = "Campo no válido en el where (%s), no es columna ni atributo del modelo %s"
+	MSG_QUERY_HIDDEN_FIELD          = "Campo oculto no permitido en el where del query (%s)"
 )

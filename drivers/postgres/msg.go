@@ -6,3 +6,7 @@ const (
 	MSG_JDB_NOT_DEFINED       = "JDB not defined"
 	MSG_VERSION_NOT_SUPPORTED = "PostgreSQL version:%s json_object is not supported"
 )
+
+const (
+	MSG_SSLMODE_INVALID = "Invalid sslmode (%s): use disable, allow, prefer, require, verify-ca or verify-full"
+)

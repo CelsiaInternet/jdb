@@ -21,11 +21,13 @@ func (s *Ql) GroupBy(fields ...string) *Ql {
 }
 
 /**
-* setGroupBy
+* setGroupBy: Aplica el group_by de Ql.Query (JSON); los campos ocultos se ignoran como un nombre desconocido.
+* El GroupBy fluido no cambia.
 * @param fields ...string
 * @return *Ql
 **/
 func (s *Ql) setGroupBy(fields ...string) *Ql {
+	fields = s.visibleNames(fields)
 	if len(fields) == 0 {
 		return s
 	}

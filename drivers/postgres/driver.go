@@ -2,6 +2,10 @@ package postgres
 
 import (
 	"fmt"
+	"net"
+	"net/url"
+	"slices"
+	"strconv"
 
 	"github.com/celsiainternet/elvis/console"
 	"github.com/celsiainternet/elvis/envar"
@@ -22,7 +26,15 @@ type Connection struct {
 	UseCore  bool   `json:"use_core"`
 	Version  int    `json:"version"`
 	IsDebug  bool   `json:"is_debug"`
+	// SSLMode: sslmode de lib/pq (disable, allow, prefer, require, verify-ca, verify-full). Vacio = disable.
+	SSLMode string `json:"ssl_mode"`
 }
+
+// sslModes: modos de sslmode que acepta lib/pq.
+var sslModes = []string{"disable", "allow", "prefer", "require", "verify-ca", "verify-full"}
+
+// DEFAULT_SSLMODE: sslmode cuando no se configura (DB_SSLMODE); se conserva el de antes para no romper bases sin TLS.
+const DEFAULT_SSLMODE = "disable"
 
 func init() {
 	jdb.Register(jdb.PostgresDriver, newDriver, jdb.ConnectParams{
@@ -41,8 +53,40 @@ func init() {
 			UseCore:  envar.GetBool(true, "USE_CORE"),
 			Version:  envar.GetInt(13, "DB_VERSION"),
 			IsDebug:  envar.GetBool(false, "DEBUG"),
+			SSLMode:  envar.GetStr(DEFAULT_SSLMODE, "DB_SSLMODE"),
 		},
 	})
+}
+
+/**
+* sslMode: Modo SSL efectivo de la conexion (DEFAULT_SSLMODE si esta vacio).
+* @return string
+**/
+func (s *Connection) sslMode() string {
+	if s.SSLMode == "" {
+		return DEFAULT_SSLMODE
+	}
+
+	return s.SSLMode
+}
+
+/**
+* chainTo: Arma el DSN postgres://usuario:clave@host:puerto/base?sslmode=...&application_name=... con net/url:
+* usuario, clave, base y parametros quedan escapados; con valores simples da el mismo texto que el formato anterior.
+* @param database string
+* @return string
+**/
+func (s *Connection) chainTo(database string) string {
+	query := "sslmode=" + url.QueryEscape(s.sslMode()) + "&application_name=" + url.QueryEscape(s.App)
+	result := url.URL{
+		Scheme:   jdb.PostgresDriver,
+		User:     url.UserPassword(s.Username, s.Password),
+		Host:     net.JoinHostPort(s.Host, strconv.Itoa(s.Port)),
+		Path:     "/" + database,
+		RawQuery: query,
+	}
+
+	return result.String()
 }
 
 /**
@@ -55,7 +99,7 @@ func (s *Connection) Chain() (string, error) {
 		return "", err
 	}
 
-	result := strs.Format(`%s://%s:%s@%s:%d/%s?sslmode=disable&application_name=%s`, jdb.PostgresDriver, s.Username, s.Password, s.Host, s.Port, s.Database, s.App)
+	result := s.chainTo(s.Database)
 
 	return result, nil
 }
@@ -65,7 +109,12 @@ func (s *Connection) Chain() (string, error) {
 * @return string, error
 **/
 func (s *Connection) defaultChain() (string, error) {
-	return strs.Format(`%s://%s:%s@%s:%d/%s?sslmode=disable&application_name=%s`, jdb.PostgresDriver, s.Username, s.Password, s.Host, s.Port, "postgres", s.App), nil
+	err := s.validateSSLMode()
+	if err != nil {
+		return "", err
+	}
+
+	return s.chainTo("postgres"), nil
 }
 
 /**
@@ -83,6 +132,7 @@ func (s *Connection) ToJson() et.Json {
 		"version":  s.Version,
 		"use_core": s.UseCore,
 		"is_debug": s.IsDebug,
+		"ssl_mode": s.SSLMode,
 	}
 }
 
@@ -141,8 +191,9 @@ func (s *Connection) Load(params et.Json) error {
 	s.UseCore = useCore
 	s.Version = version
 	s.IsDebug = params.Bool("is_debug")
+	s.SSLMode = params.Str("ssl_mode")
 
-	return nil
+	return s.validateSSLMode()
 }
 
 /**
@@ -171,7 +222,19 @@ func (s *Connection) Validate() error {
 		return fmt.Errorf("app is required")
 	}
 
-	return nil
+	return s.validateSSLMode()
+}
+
+/**
+* validateSSLMode: Error si SSLMode no es uno de los modos de lib/pq (sslModes); vacio es valido (disable).
+* @return error
+**/
+func (s *Connection) validateSSLMode() error {
+	if s.SSLMode == "" || slices.Contains(sslModes, s.SSLMode) {
+		return nil
+	}
+
+	return fmt.Errorf(MSG_SSLMODE_INVALID, s.SSLMode)
 }
 
 type Params struct {
@@ -195,6 +258,7 @@ func newDriver(db *jdb.DB) jdb.Driver {
 			App:      envar.GetStr("jdb", "APP_NAME"),
 			Version:  envar.GetInt(13, "DB_VERSION"),
 			IsDebug:  envar.GetBool(false, "DEBUG"),
+			SSLMode:  envar.GetStr(DEFAULT_SSLMODE, "DB_SSLMODE"),
 		},
 	}
 }

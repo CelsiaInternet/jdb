@@ -165,7 +165,7 @@ Tipos de dato (`TypeData*`) y su tipo en PostgreSQL:
 
 Modificadores de `*Column`: `SetDefaultValue`, `SetHidden`, `SetMax`, `SetMin`.
 
-**Ocultos (`DefineHidden`).** Marca columnas como ocultas (`Column.Hidden`). Una consulta sin `Select`/`Data` explícito (también `RunQuery` sin `selects`) no trae las **columnas** ocultas; salen solo si se piden por nombre. Tres matices verificados: un **atributo** oculto (`DefineAtribute`) sigue saliendo, porque viaja dentro de `_data`; `RunQuery` acepta una columna oculta en `selects` y en `wheres` (no la rechaza); y `Ql.Hidden(campos...)` oculta campos solo en esa consulta.
+**Ocultos (`DefineHidden`).** Marca columnas como ocultas (`Column.Hidden`). Una consulta sin `Select`/`Data` explícito (también `RunQuery` sin `selects`) no trae las **columnas** ocultas; salen solo si se piden por nombre. Matices verificados: un **atributo** oculto (`DefineAtribute`) sigue saliendo, porque viaja dentro de `_data`; el API fluido (`Select`, `Data`, `Where` en código) sí devuelve y filtra una oculta pedida por nombre (el login compara el hash así); las consultas JSON (`RunQuery` y `Query`) ignoran las ocultas en `selects`/`select` y devuelven el error `Campo oculto no permitido en el where del query (x)` si se usan en `wheres`/`where` (también `idx`, `jdbid` y una ruta JSON dentro de una columna oculta); en `order_by`, `RunQuery` devuelve `Columna no válida en el query (x)` y `Query` las ignora, igual que en `group_by`; `ModelCommand` las rechaza en su `where` y las quita de las filas que devuelve; y `Ql.Hidden(campos...)` oculta campos solo en esa consulta.
 
 **Calculados (`DefineCalc`, `DefineCalcTx`).** Agregan una columna virtual (`TpCalc`) y guardan la función en `Model.CalcFunction` / `Model.CalcFunctionTx`, pero **ninguna consulta ejecuta esas funciones**: `getDetailsTx` solo resuelve rollups, así que `Detail("campo")` o `Select("campo")` no agregan el valor. Para un dato calculado, complétalo en tu código después de `One()`/`All()`, o usa un rollup (`DefineRollup`/`NewRollup`) si sale de otra tabla.
 
@@ -296,8 +296,8 @@ list, err := jdb.RunQuery(users, et.Json{
 | --- | --- | --- |
 | `wheres` | lista de condiciones | Se aplican en orden. Cada elemento es `{campo: {op: valor}}` (une con `AND`), `{"and": {campo: {op: valor}}}`, `{"or": {campo: {op: valor}}}` o `{"concat": {"fields": [...], op: valor}}` (los campos unidos por un espacio). Sin paréntesis: `AND` va antes que `OR`. |
 | `search` | **texto** | Busca cada palabra (hasta 10) en los campos de `DefineSearch`; se aplica con `AND` después de `wheres`. Vacío no filtra. Si el modelo no declaró campos, no devuelve filas. |
-| `selects` | lista de nombres | Campos a devolver. Sin `selects`, el registro completo sin las columnas ocultas. |
-| `order_by` | `{"asc": [...], "desc": [...]}` | Aplica primero `asc` y luego `desc`. Un nombre que no es campo devuelve el error `Columna no válida en el query (x)`. |
+| `selects` | lista de nombres | Campos a devolver. Sin `selects`, el registro completo sin las columnas ocultas. Un campo oculto se ignora, como uno desconocido; en `wheres` (también dentro de `and`/`or` y en `concat.fields`) devuelve error. |
+| `order_by` | `{"asc": [...], "desc": [...]}` | Aplica primero `asc` y luego `desc`. Un nombre que no es campo, o un campo oculto, devuelve el error `Columna no válida en el query (x)`. |
 | `page` | entero | Desde 1; por defecto 1. |
 | `rows` | entero | Filas por página; alias `limit`. Por defecto `QUERY_DEFAULT_LIMIT` (100) y como máximo `QUERY_MAX_LIMIT` (1000). |
 | `join`, `left_join`, `right_join`, `full_join` | lista | Se leen, pero hoy no generan el `JOIN`. |
@@ -327,8 +327,9 @@ Respuesta (`et.List`):
 | Varios operadores en una condición | Uno solo (el último que recorre el mapa) | Cada uno es una condición `AND` |
 | Precedencia con `or` | Sin paréntesis (`AND` antes que `OR`) | Las condiciones de `wheres` van entre paréntesis si hay un `or` |
 | Campo desconocido en `wheres` | Se ignora | Se ignora (también si es oculto) |
-| Campo desconocido u oculto en `selects` | Se ignora / se devuelve | Error `Columna no valida en la consulta (x)` |
-| `order_by` desconocido | Error | Error (también si es oculto) |
+| Campo desconocido u oculto en `selects` | Se ignora | Error `Columna no valida en la consulta (x)` |
+| Campo oculto en `wheres` | Error `Campo oculto no permitido en el where del query (x)` | Se ignora |
+| `order_by` desconocido u oculto | Error | Error |
 | `page`, `rows`/`limit`, 100 por defecto y máximo 1000, respuesta `et.List` | Sí | Sí |
 | Tercer argumento | `rollups ...*Rollup` | `wheres ...*Where`: condiciones fijas del llamador que se aplican con `AND` |
 | `join`, `left_join`, … | Se leen y se ignoran | No se leen |
@@ -459,6 +460,8 @@ return tx.End(err)
 | `RowsToItems(*sql.Rows)`                                                                             | Convierte filas a `et.Items`                                               |
 
 ### Handlers HTTP
+
+> **Deprecados.** Estos handlers exponen cualquier modelo registrado (incluidos los de `core`) sin lista blanca ni control de acceso: montarlos da lectura y escritura de toda la base a quien llegue a la ruta. Se conservan por compatibilidad y se quitarán en una versión mayor; monta handlers propios por modelo. En `ModelCommand`, las llaves del `where` se resuelven a campos del modelo; una llave desconocida o un campo oculto devuelve error, y como los `where` de todo el body se validan antes de ejecutar, en ese caso no se escribe nada. Las filas que devuelve van sin campos ocultos (columnas `DefineHidden`, `idx`, `jdbid`, atributos ocultos). Con varios modelos en el mismo body **no es atómico**: cada comando abre su propia transacción y, si uno falla al ejecutarse, los anteriores quedan confirmados.
 
 | Handler         | Descripción                                |
 | --------------- | ------------------------------------------ |
@@ -607,6 +610,7 @@ items, err := inbox.GetInboxesByClientId("c1", "app", "pending", 1, 20)
 | `DB_PASSWORD` | `admin`     | Contraseña                             |
 | `APP_NAME`    | `jdb`       | Nombre de la aplicación en la conexión |
 | `DB_VERSION`  | `13`        | Versión de PostgreSQL                  |
+| `DB_SSLMODE`  | `disable`   | `sslmode` de Postgres: `disable`, `allow`, `prefer`, `require`, `verify-ca` o `verify-full` (también `postgres.Connection.SSLMode`). Un valor inválido da error al conectar. |
 | `DEBUG`       | `false`     | Imprime el SQL generado                |
 | `USE_CORE`    | `true`      | `Load()` crea los modelos del schema `core` (series) |
 | `SQLITE_PATH` | `<DB_NAME>.db` | Archivo SQLite (`:memory:` para memoria) |
@@ -623,10 +627,11 @@ items, err := inbox.GetInboxesByClientId("c1", "app", "pending", 1, 20)
 - Con `DEBUG=true` el SQL se imprime completo, con los valores (pueden ser datos personales).
 - `Ql.Join("nombre", …)` con un string que no está en la consulta se ignora; pasa el `*Model`. El valor del lado derecho del join y de `Having` se trata como literal, no como campo.
 - `RunQuery` descarta en silencio una llave de `wheres` que no es campo del modelo (un error de tipeo devuelve todas las filas) y no soporta `between` ni `notIn`.
-- `Ql.Query`/`Model.Query`/`ModelQuery`: con `limit > 1` devuelve el ítem en esa posición (o entra en pánico); usa `limit: 0` para todas las filas. `having` no funciona.
-- `ModelCommand`: solo `insert` y `bulk` funcionan; `update`/`delete` no cambian nada.
+- `Ql.Query`/`Model.Query`/`ModelQuery`: `limit: 0` devuelve todas las filas (sin tope) y `page` con `limit: 0` no trae filas; `limit: 1` devuelve la primera como objeto; `limit > 1` (también el 1000 por defecto) devuelve las primeras `limit` filas como lista `{ok, count, result}`, respetando `page` y con tope de 1000 (antes devolvía vacío). `count` son las filas devueltas, no el total. `having` no funciona. El `sql` va en la respuesta solo si el modelo o la base están en debug (`model.Debug()`, `DEBUG=true`); el `debug` del cliente solo lo escribe en el log.
+- `ModelCommand`: deprecado (ver [Handlers HTTP](#handlers-http)); no es atómico con varios modelos.
+- Asignación masiva: un insert acepta del cliente `created_at`, `idx`, `jdbid`, `_status` y demás campos de sistema (jdb solo los rellena si vienen vacíos). Si el dato viene de una petición, filtra esos campos antes de `Insert`/`Bulk`/`Upsert`.
 - `DefineCalc`/`DefineCalcTx` no se ejecutan en ninguna consulta (ver [Definición de columnas](#definición-de-columnas-define)).
-- `DefineHidden` oculta columnas, no atributos: un atributo oculto sale dentro de `_data`. `RunQuery` no rechaza campos ocultos en `selects` ni en `wheres`.
+- `DefineHidden` oculta columnas, no atributos: un atributo oculto sale dentro de `_data` en las consultas (no en la respuesta de `ModelCommand`).
 - `Init()` no agrega columnas, índices ni llaves a una tabla que ya existe (solo el índice de búsqueda).
 - `RunQuery` ignora en silencio los nombres desconocidos de `selects` y recibe `search` solo como texto.
 - `ErrNotInserted`, `ErrNotFound` y los demás `ErrNot*` no los devuelve la librería.

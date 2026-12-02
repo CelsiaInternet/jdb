@@ -50,7 +50,7 @@ func TestHiddenOnlyWhenSelected(t *testing.T) {
 		t.Errorf("con Data(secret): %v", item.Result)
 	}
 
-	// jsql sin selects: no sale; con selects: sale (el que expone jsql decide si lo permite)
+	// jsql sin selects: no sale; con selects tampoco (F-109, ver security_test.go)
 	list, err := jdb.RunQuery(accounts, et.Json{})
 	if err != nil {
 		t.Fatal(err)

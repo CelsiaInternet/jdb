@@ -16,10 +16,16 @@ const (
 * RunQuery: Crea la consulta sobre model a partir de query y devuelve la página pedida con el total de registros.
 * query admite wheres, search, selects, order_by, page y rows (limit es alias de rows); rollups son
 * rollups extra (NewRollup) que se resuelven en cada fila.
+* Las columnas ocultas (DefineHidden, idx, jdbid) se ignoran en selects, dan MSG_QUERY_HIDDEN_FIELD en wheres
+* (tambien dentro de and/or y en concat.fields) y MSG_QUERY_COLUMN_NOT_VALID en order_by. Sin modelo devuelve MSG_MODEL_REQUIRED.
 * @param model *Model, query et.Json, rollups ...*Rollup
 * @return et.List, error
 **/
 func RunQuery(model *Model, query et.Json, rollups ...*Rollup) (et.List, error) {
+	if model == nil {
+		return et.List{}, fmt.Errorf(MSG_MODEL_REQUIRED)
+	}
+
 	ql := From(model).AddRollups(rollups...)
 	var err error
 
@@ -107,16 +113,26 @@ func queryJoin(ql *Ql, joins et.Json) (*Ql, error) {
 **/
 func queryWhere(model *Model, ql *Ql, wheres []et.Json) (*Ql, error) {
 	var applyOperators func(operators et.Json)
+	// hiddenErr: primera condicion sobre un campo oculto; corta el where y la consulta devuelve el error.
+	var hiddenErr error
 
 	// open: Abre la condicion de column con su conector (where, and, or) y aplica sus operadores. column es un campo
 	// del modelo o concat ({ "fields": [...], "like": "%texto%" }: los campos unidos con un espacio). Lo que no se
 	// reconoce se omite entero: sus operadores no deben caer sobre la condicion anterior.
 	open := func(connector, column string, operators et.Json) bool {
+		if hiddenErr != nil {
+			return true
+		}
+
 		var fld interface{} = column
 		if strings.EqualFold(column, "concat") {
 			fields := []*Field{}
 			for _, name := range operators.ArrayStr("fields") {
 				if field := ql.getField(name); field != nil {
+					if field.Hidden {
+						hiddenErr = fmt.Errorf(MSG_QUERY_HIDDEN_FIELD, name)
+						return true
+					}
 					fields = append(fields, field)
 				}
 			}
@@ -131,8 +147,11 @@ func queryWhere(model *Model, ql *Ql, wheres []et.Json) (*Ql, error) {
 				}
 			}
 			operators = rest
-		} else if model.GetField(column) == nil {
+		} else if field := model.GetField(column); field == nil {
 			return false
+		} else if field.Hidden {
+			hiddenErr = fmt.Errorf(MSG_QUERY_HIDDEN_FIELD, column)
+			return true
 		}
 
 		if connector == "or" {
@@ -199,18 +218,24 @@ func queryWhere(model *Model, ql *Ql, wheres []et.Json) (*Ql, error) {
 
 	for _, where := range wheres {
 		applyWhere(where)
+		if hiddenErr != nil {
+			return nil, hiddenErr
+		}
 	}
 
 	return ql, nil
 }
 
 /**
-* querySelect
+* querySelect: Aplica los selects de RunQuery; los campos ocultos se ignoran como un nombre desconocido.
 * @param ql *Ql, selects []string
 * @return *Ql, error
 **/
 func querySelect(ql *Ql, selects []string) (*Ql, error) {
 	for _, s := range selects {
+		if ql.isHiddenName(s) {
+			continue
+		}
 		ql = ql.Select(s)
 	}
 
@@ -218,7 +243,8 @@ func querySelect(ql *Ql, selects []string) (*Ql, error) {
 }
 
 /**
-* queryOrderBy: Aplica el orden de order_by a ql, validando las columnas.
+* queryOrderBy: Aplica el orden de order_by a ql, validando las columnas: un nombre desconocido o un campo oculto
+* (DefineHidden, idx, jdbid, ruta JSON dentro de una columna oculta) da MSG_QUERY_COLUMN_NOT_VALID.
 * @param model *Model, ql *Ql, orderBy et.Json
 * @return *Ql, error
 **/
@@ -230,7 +256,7 @@ func queryOrderBy(model *Model, ql *Ql, orderBy et.Json) (*Ql, error) {
 		}
 
 		for _, column := range columns {
-			if model.GetField(column) == nil {
+			if model.GetField(column) == nil || ql.isHiddenName(column) {
 				return nil, fmt.Errorf(MSG_QUERY_COLUMN_NOT_VALID, column)
 			}
 		}

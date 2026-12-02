@@ -213,8 +213,10 @@ type Ql struct {
 }
 
 /**
-* From
-* @param model *Model
+* From: Inicia una consulta sobre un *Model o sobre el nombre de un modelo registrado.
+* Si el modelo no existe (o es nil) devuelve un Ql sin modelo ni BD: los metodos encadenados no hacen nada util
+* y al ejecutarlo (All, One, Rows, List, Query, ...) devuelve MSG_DATABASE_IS_REQUIRED. Antes hacia panic.
+* @param name interface{}
 * @return *Ql
 **/
 func From(name interface{}) *Ql {
@@ -228,13 +230,17 @@ func From(name interface{}) *Ql {
 	}
 
 	tpSelect := Select
-	if model.SourceField != nil {
-		tpSelect = Source
+	var db *DB
+	if model != nil {
+		db = model.Db
+		if model.SourceField != nil {
+			tpSelect = Source
+		}
 	}
 
 	result := &Ql{
 		Id:             utility.UUID(),
-		Db:             model.Db,
+		Db:             db,
 		TypeSelect:     tpSelect,
 		Froms:          newForms(),
 		Selects:        make([]interface{}, 0),
@@ -251,9 +257,11 @@ func From(name interface{}) *Ql {
 		wg:             &sync.WaitGroup{},
 	}
 	result.QlWhere = newQlWhere()
-	result.IsDebug = model.IsDebug
 	result.Havings = newQlWhere()
-	result.Froms.add(model)
+	if model != nil {
+		result.IsDebug = model.IsDebug
+		result.Froms.add(model)
+	}
 	max := envar.GetInt(1000, "DB_RECORD_LIMIT")
 	if result.Limit > max {
 		result.Limit = max
@@ -328,5 +336,9 @@ func (s *Ql) Debug() *Ql {
 * @return *Model
 **/
 func (s *Ql) GetModel(name string) *Model {
+	if s.Db == nil {
+		return nil
+	}
+
 	return s.Db.GetModel(name)
 }

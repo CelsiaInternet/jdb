@@ -161,7 +161,9 @@ func (s *Ql) AllTx(tx *Tx) (result et.Items, err error) {
 }
 
 /**
-* FirstTx
+* FirstTx: Devuelve la fila de la posicion n (0 es la primera; n negativo cuenta desde el final, -1 es la ultima).
+* No es «las primeras n filas». Si n queda fuera de rango devuelve un et.Item vacio (Ok false), sin error
+* (antes n == filas o un negativo menor que -filas hacian panic).
 * @param tx *Tx, n int
 * @return et.Item, error
 **/
@@ -175,12 +177,13 @@ func (s *Ql) FirstTx(tx *Tx, n int) (et.Item, error) {
 		return et.Item{}, nil
 	}
 
-	if n > result.Count {
-		return et.Item{}, nil
+	count := len(result.Result)
+	if n < 0 {
+		n = count + n
 	}
 
-	if n < 0 {
-		n = result.Count + n
+	if n < 0 || n >= count {
+		return et.Item{}, nil
 	}
 
 	return et.Item{
@@ -190,9 +193,10 @@ func (s *Ql) FirstTx(tx *Tx, n int) (et.Item, error) {
 }
 
 /**
-* LastTx
+* LastTx: Devuelve la fila n contando desde el final (FirstTx con -n: 1 es la ultima). Fuera de rango devuelve un
+* et.Item vacio, sin panic.
 * @param tx *Tx, n int
-* @return et.Items, error
+* @return et.Item, error
 **/
 func (s *Ql) LastTx(tx *Tx, n int) (et.Item, error) {
 	return s.FirstTx(tx, n*-1)
@@ -393,55 +397,81 @@ func (s *Ql) setPage(page int) *Ql {
 }
 
 /**
-* SetLimitTx
-* @param tx *Tx, limit int
+* setLimitTx: Ejecuta la consulta de Ql.Query segun limit. limit <= 0 devuelve todas las filas (sin tope, como
+* antes), limit == 1 la primera fila como un objeto y limit > 1 las primeras limit filas (RowsTx, respetando page,
+* con tope QUERY_MAX_LIMIT) como lista {ok, count, result}; antes limit > 1 devolvia la fila de la posicion limit,
+* que nunca existe bajo LIMIT limit (siempre vacio). El sql generado va en la respuesta solo si showSql (debug del
+* servidor: modelo o BD), nunca por el debug que manda el cliente.
+* @param tx *Tx, limit int, showSql bool
 * @return et.Json, error
 **/
-func (s *Ql) setLimitTx(tx *Tx, limit int) (et.Json, error) {
+func (s *Ql) setLimitTx(tx *Tx, limit int, showSql bool) (et.Json, error) {
 	s.Limit = limit
+	var res et.Json
 	if s.Limit <= 0 {
 		result, err := s.AllTx(tx)
 		if err != nil {
 			return nil, err
 		}
 
-		res := result.ToJson()
-		if s.IsDebug {
-			res["sql"] = s.Sql
-		}
-
-		return res, nil
+		res = result.ToJson()
 	} else if s.Limit == 1 {
 		result, err := s.OneTx(tx)
 		if err != nil {
 			return nil, err
 		}
 
-		res := result.ToJson()
-		if s.IsDebug {
-			res["sql"] = s.Sql
+		res = result.ToJson()
+	} else {
+		rows := s.Limit
+		if rows > QUERY_MAX_LIMIT {
+			rows = QUERY_MAX_LIMIT
 		}
 
-		return res, nil
-	} else {
-		result, err := s.FirstTx(tx, s.Limit)
+		result, err := s.RowsTx(tx, rows)
 		if err != nil {
 			return nil, err
 		}
 
-		res := result.ToJson()
-		if s.IsDebug {
-			res["sql"] = s.Sql
-		}
-
-		return res, nil
+		res = result.ToJson()
 	}
+
+	if showSql {
+		res["sql"] = s.Sql
+	}
+
+	return res, nil
 }
 
 /**
-* queryTx
-* @param tx *Tx, params et.Json
-* @return et.Items, error
+* setQueryWheres: Agrega el where de Ql.Query (setWheres) y rechaza las condiciones sobre campos ocultos
+* (DefineHidden, idx, jdbid, o una ruta JSON dentro de una columna oculta) con MSG_QUERY_HIDDEN_FIELD:
+* ignorarlas ampliaria el resultado y permitirlas deja adivinar su valor (like). El Where fluido no cambia.
+* @param wheres et.Json
+* @return error
+**/
+func (s *Ql) setQueryWheres(wheres et.Json) error {
+	if s.QlWhere == nil {
+		s.QlWhere = newQlWhere()
+	}
+	n := len(s.QlWhere.Wheres)
+	s.setWheres(wheres)
+	for _, w := range s.QlWhere.Wheres[n:] {
+		if field, ok := w.Field.(*Field); ok && field.Hidden {
+			return fmt.Errorf(MSG_QUERY_HIDDEN_FIELD, field.Name)
+		}
+	}
+
+	return nil
+}
+
+/**
+* queryTx: Ejecuta una consulta en JSON (select, join, where, group_by, having, order_by, page, limit, debug).
+* Las columnas ocultas se ignoran en select, order_by y group_by y dan error en where. limit omitido vale 1000
+* (las primeras 1000 filas). debug del cliente solo escribe el log; el sql
+* va en la respuesta solo si el modelo o la BD estan en debug.
+* @param tx *Tx, query et.Json
+* @return et.Json, error
 **/
 func (s *Ql) queryTx(tx *Tx, query et.Json) (et.Json, error) {
 	selects := query.Array("select")
@@ -453,21 +483,26 @@ func (s *Ql) queryTx(tx *Tx, query et.Json) (et.Json, error) {
 	page := query.Int("page")
 	limit := query.ValInt(1000, "limit")
 	debug := query.Bool("debug")
+	serverDebug := s.IsDebug || (s.Db != nil && s.Db.IsDebug)
 
 	if debug {
 		console.Debug(query.ToEscapeHTML())
 	}
 
+	s.setJoins(joins)
+	err := s.setQueryWheres(where)
+	if err != nil {
+		return et.Json{}, err
+	}
+
 	result, err := s.
-		setJoins(joins).
-		setWheres(where).
 		setGroupBy(groups...).
 		setHavings(havings).
 		setOrderBy(orderBy).
 		setSelects(selects...).
-		setDebug(debug).
+		setDebug(debug || serverDebug).
 		setPage(page).
-		setLimitTx(tx, limit)
+		setLimitTx(tx, limit, serverDebug)
 	if err != nil {
 		return et.Json{}, err
 	}

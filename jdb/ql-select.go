@@ -156,8 +156,12 @@ func (s *Ql) Data(fields ...interface{}) *Ql {
 * @return *Ql
 **/
 func (s *Ql) Detail(fields ...interface{}) *Ql {
+	// Un nombre que no es campo del modelo se ignora (antes hacia panic con un *Field nil).
 	setDetail := func(name string) {
 		field := s.getField(name)
+		if field == nil {
+			return
+		}
 		if map[TypeColumn]bool{TpRelatedTo: true, TpCalc: true, TpRollup: true}[field.TypeColumn] {
 			s.setSelectField(field)
 		}
@@ -185,7 +189,79 @@ func (s *Ql) Hidden(fields ...string) *Ql {
 }
 
 /**
-* setSelects
+* isHiddenName: Indica si name resuelve a un campo oculto (DefineHidden, idx, jdbid o una ruta JSON dentro de
+* una columna oculta).
+* @param name string
+* @return bool
+**/
+func (s *Ql) isHiddenName(name string) bool {
+	field := s.getField(name)
+	return field != nil && field.Hidden
+}
+
+/**
+* visibleNames: Copia de names sin los que resuelven a un campo oculto (isHiddenName).
+* @param names []string
+* @return []string
+**/
+func (s *Ql) visibleNames(names []string) []string {
+	result := make([]string, 0, len(names))
+	for _, name := range names {
+		if s.isHiddenName(name) {
+			continue
+		}
+		result = append(result, name)
+	}
+
+	return result
+}
+
+/**
+* visibleSelects: Quita de los selects que llegan en JSON los nombres de campos ocultos, como si no existieran
+* (un nombre desconocido ya se ignora). El Select/Data fluido no pasa por aqui y si los devuelve.
+* @param fields []interface{}
+* @return []interface{}
+**/
+func (s *Ql) visibleSelects(fields []interface{}) []interface{} {
+	result := make([]interface{}, 0, len(fields))
+	for _, item := range fields {
+		switch v := item.(type) {
+		case string:
+			if s.isHiddenName(v) {
+				continue
+			}
+			result = append(result, v)
+		case et.Json:
+			result = append(result, s.visibleSelectKeys(v))
+		case map[string]interface{}:
+			result = append(result, s.visibleSelectKeys(v))
+		default:
+			result = append(result, v)
+		}
+	}
+
+	return result
+}
+
+/**
+* visibleSelectKeys: Copia de un select en objeto ({campo: ...}) sin las llaves de campos ocultos.
+* @param fields map[string]interface{}
+* @return et.Json
+**/
+func (s *Ql) visibleSelectKeys(fields map[string]interface{}) et.Json {
+	result := et.Json{}
+	for key, value := range fields {
+		if s.isHiddenName(key) {
+			continue
+		}
+		result[key] = value
+	}
+
+	return result
+}
+
+/**
+* setSelects: Aplica el select de Ql.Query (JSON); las columnas ocultas se ignoran (visibleSelects).
 * @param fields ...interface{}
 * @return *Ql
 **/
@@ -199,6 +275,8 @@ func (s *Ql) setSelects(fields ...interface{}) *Ql {
 	if model == nil {
 		return s
 	}
+
+	fields = s.visibleSelects(fields)
 
 	if model.SourceField != nil {
 		s.Data(fields...)

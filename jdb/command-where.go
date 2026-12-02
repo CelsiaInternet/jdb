@@ -1,6 +1,10 @@
 package jdb
 
-import "github.com/celsiainternet/elvis/et"
+import (
+	"fmt"
+
+	"github.com/celsiainternet/elvis/et"
+)
 
 /**
 * Where
@@ -167,14 +171,42 @@ func (s *Command) NotNull() *Command {
 }
 
 /**
-* setWhere
-* @param setWheres et.Json
-* @return *Command
+* setWheres: Agrega las condiciones de un where en JSON ({campo: {operador: valor}}, con grupos and/or), como el
+* de ModelCommand. Cada llave se resuelve a un campo del modelo (columna, atributo o ruta JSON), igual que el Where
+* fluido; si una no resuelve devuelve MSG_WHERE_FIELD_NOT_FOUND y el comando no debe ejecutarse. Antes la llave
+* quedaba como literal ('x'='x') y un update o delete podia tocar la tabla entera. Un campo oculto (DefineHidden,
+* idx, jdbid o una ruta JSON dentro de una columna oculta) devuelve MSG_QUERY_HIDDEN_FIELD. Solo lo usa
+* commandsTx (ModelCommand); el Where fluido de Command no cambia.
+* @param wheres et.Json
+* @return error
 **/
-func (s *Command) setWheres(wheres et.Json) *Command {
+func (s *Command) setWheres(wheres et.Json) error {
 	if s.QlWhere == nil {
 		s.QlWhere = newQlWhere()
 	}
+	n := len(s.QlWhere.Wheres)
 	s.QlWhere.setWheres(wheres)
-	return s
+	for _, w := range s.QlWhere.Wheres[n:] {
+		name, ok := w.Field.(string)
+		if !ok {
+			continue
+		}
+
+		field := s.getField(name)
+		if field == nil {
+			modelName := ""
+			if model := s.getModel(); model != nil {
+				modelName = model.Name
+			}
+			return fmt.Errorf(MSG_WHERE_FIELD_NOT_FOUND, name, modelName)
+		}
+
+		if field.Hidden {
+			return fmt.Errorf(MSG_QUERY_HIDDEN_FIELD, name)
+		}
+
+		w.Field = field
+	}
+
+	return nil
 }

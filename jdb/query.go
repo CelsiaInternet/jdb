@@ -76,10 +76,12 @@ func RowsToItems(rows *sql.Rows) et.Items {
 * @return *sql.Rows, error
 **/
 func queryTx(db *DB, tx *Tx, query string, arg ...any) (et.Items, error) {
+	// No se publican los args en los eventos sql:* ni en EVENT_SQL_ERROR: pueden traer datos del
+	// cliente (PII, secretos) y cualquier suscriptor de NATS los veria. Solo el conteo, como elvis F-99.
 	data := et.Json{
-		"db_name": db.Name,
-		"query":   query,
-		"args":    arg,
+		"db_name":    db.Name,
+		"query":      query,
+		"args_count": len(arg),
 	}
 
 	var err error

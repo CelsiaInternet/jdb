@@ -182,7 +182,8 @@ func GetDB(name string) *DB {
 }
 
 /**
-* GetSchema
+* GetSchema: Busca un schema por nombre. «schema» lo busca en la primera BD registrada y «db.schema» en la BD db.
+* Antes un nombre sin punto hacia panic (index out of range).
 * @param name string
 * @return *Schema
 **/
@@ -192,16 +193,18 @@ func GetSchema(name string) *Schema {
 	}
 
 	db := conn.DBS[0]
+	schemaName := name
 	list := strs.Split(name, ".")
 	if len(list) > 1 {
 		db = GetDB(list[0])
+		schemaName = list[1]
 	}
 
 	if db == nil {
 		return nil
 	}
 
-	return db.GetSchema(list[1])
+	return db.GetSchema(schemaName)
 }
 
 /**
@@ -375,9 +378,13 @@ func describe(kind, name string) (et.Json, error) {
 }
 
 /**
-* commandsTx
+* commandsTx: Ejecuta los comandos de ModelCommand, uno por modelo ({"schema.model": {insert|bulk|update|delete|upsert, where}}).
+* Las llaves del where se resuelven a campos del modelo: una que no resuelve da MSG_WHERE_FIELD_NOT_FOUND y un
+* campo oculto MSG_QUERY_HIDDEN_FIELD; los where de todos los modelos se validan antes de ejecutar, asi que en ese
+* caso no se escribe nada. Las filas devueltas van sin campos ocultos (hideRows). Cada comando abre su propia transaccion cuando tx es nil: con varios modelos no es atomico (los anteriores
+* quedan confirmados si uno falla).
 * @param tx *Tx, params et.Json
-* @return interface{}, error
+* @return et.Items, error
 **/
 func commandsTx(tx *Tx, params et.Json) (et.Items, error) {
 	help := et.Json{
@@ -391,6 +398,26 @@ func commandsTx(tx *Tx, params et.Json) (et.Items, error) {
 				"where":  et.Json{},
 			},
 		},
+	}
+
+	// Validacion previa: un where con una llave desconocida o un campo oculto corta antes de escribir nada (con
+	// varios modelos o con insert y update en el mismo, ningun comando llega a ejecutarse).
+	for name := range params {
+		model := GetModel(name)
+		if model == nil {
+			return et.Items{}, fmt.Errorf(MSG_MODEL_NOT_FOUND, name)
+		}
+
+		param := params.Json(name)
+		if param["update"] == nil && param["delete"] == nil && param["upsert"] == nil {
+			continue
+		}
+
+		where := param.Json("where")
+		err := model.delete().setWheres(where)
+		if err != nil {
+			return et.Items{}, err
+		}
 	}
 
 	result := et.Items{}
@@ -417,36 +444,44 @@ func commandsTx(tx *Tx, params et.Json) (et.Items, error) {
 				return et.Items{}, err
 			}
 
-			result.AddMany(item.Result)
+			result.AddMany(hideRows(model, item.Result))
 		}
 
 		if param["update"] != nil {
 			data := param.Json("update")
 			where := param.Json("where")
-			items, err := model.
-				Update(data).
-				setWheres(where).
+			command := model.Update(data)
+			err := command.setWheres(where)
+			if err != nil {
+				return et.Items{}, err
+			}
+
+			items, err := command.
 				setDebug(debug).
 				ExecTx(tx)
 			if err != nil {
 				return et.Items{}, err
 			}
 
-			result.AddMany(items.Result)
+			result.AddMany(hideRows(model, items.Result))
 		}
 
 		if param["delete"] != nil {
 			where := param.Json("where")
-			items, err := model.
-				delete().
-				setWheres(where).
+			command := model.delete()
+			err := command.setWheres(where)
+			if err != nil {
+				return et.Items{}, err
+			}
+
+			items, err := command.
 				setDebug(debug).
 				ExecTx(tx)
 			if err != nil {
 				return et.Items{}, err
 			}
 
-			result.AddMany(items.Result)
+			result.AddMany(hideRows(model, items.Result))
 		}
 
 		if param["bulk"] != nil {
@@ -459,22 +494,26 @@ func commandsTx(tx *Tx, params et.Json) (et.Items, error) {
 				return et.Items{}, err
 			}
 
-			result.AddMany(items.Result)
+			result.AddMany(hideRows(model, items.Result))
 		}
 
 		if param["upsert"] != nil {
 			where := param.Json("where")
 			data := param.Json("upsert")
-			items, err := model.
-				Upsert(data).
-				setWheres(where).
+			command := model.Upsert(data)
+			err := command.setWheres(where)
+			if err != nil {
+				return et.Items{}, err
+			}
+
+			items, err := command.
 				setDebug(debug).
 				ExecTx(tx)
 			if err != nil {
 				return et.Items{}, err
 			}
 
-			result.AddMany(items.Result)
+			result.AddMany(hideRows(model, items.Result))
 		}
 	}
 
@@ -482,9 +521,52 @@ func commandsTx(tx *Tx, params et.Json) (et.Items, error) {
 }
 
 /**
+* hideRows: Quita de las filas que devuelve ModelCommand los campos ocultos del modelo (DefineHidden, idx, jdbid),
+* tanto en la raiz como dentro del source (_data) si viene como objeto. Modifica las filas recibidas. El Command
+* fluido no pasa por aqui y las devuelve completas.
+* @param model *Model, rows []et.Json
+* @return []et.Json
+**/
+func hideRows(model *Model, rows []et.Json) []et.Json {
+	hidden := []string{}
+	for _, column := range model.GetColumns() {
+		if column.Hidden {
+			hidden = append(hidden, column.Name)
+		}
+	}
+
+	if len(hidden) == 0 {
+		return rows
+	}
+
+	for _, row := range rows {
+		var source map[string]interface{}
+		switch data := row[SOURCE].(type) {
+		case et.Json:
+			source = data
+		case map[string]interface{}:
+			source = data
+		}
+
+		for _, name := range hidden {
+			delete(row, name)
+			if source != nil {
+				delete(source, name)
+			}
+		}
+	}
+
+	return rows
+}
+
+/**
 * ModelDefine
 * @param w http.ResponseWriter, r *http.Request
 **/
+//
+// Deprecated: ModelDefine expone cualquier modelo registrado en la BD (incluidos los de core) sin lista blanca ni control
+// de acceso: quien lo monte en un router da a sus clientes la definicion de toda la base. Monta handlers propios por modelo.
+// Se conserva por compatibilidad y se quitara en una version mayor.
 func ModelDefine(w http.ResponseWriter, r *http.Request) {
 	body, err := response.GetBody(r)
 	if err != nil {
@@ -503,9 +585,13 @@ func ModelDefine(w http.ResponseWriter, r *http.Request) {
 }
 
 /**
-* modelQuery
+* ModelQuery
 * @param w http.ResponseWriter, r *http.Request
 **/
+//
+// Deprecated: ModelQuery expone cualquier modelo registrado en la BD (incluidos los de core) sin lista blanca ni control
+// de acceso: quien lo monte en un router da a sus clientes lectura de toda la base. Monta handlers propios por modelo.
+// Se conserva por compatibilidad y se quitara en una version mayor.
 func ModelQuery(w http.ResponseWriter, r *http.Request) {
 	body, err := response.GetBody(r)
 	if err != nil {
@@ -531,9 +617,13 @@ func ModelQuery(w http.ResponseWriter, r *http.Request) {
 }
 
 /**
-* modelCommand
+* ModelCommand
 * @param w http.ResponseWriter, r *http.Request
 **/
+//
+// Deprecated: ModelCommand expone cualquier modelo registrado en la BD (incluidos los de core) sin lista blanca ni control
+// de acceso: quien lo monte en un router da a sus clientes escritura (insert, update, delete, upsert) de toda la base. Monta handlers propios por modelo.
+// Se conserva por compatibilidad y se quitara en una version mayor.
 func ModelCommand(w http.ResponseWriter, r *http.Request) {
 	body, err := response.GetBody(r)
 	if err != nil {
@@ -554,6 +644,10 @@ func ModelCommand(w http.ResponseWriter, r *http.Request) {
 * ModelDescribe
 * @param w http.ResponseWriter, r *http.Request
 **/
+//
+// Deprecated: ModelDescribe expone cualquier modelo registrado en la BD (incluidos los de core) sin lista blanca ni control
+// de acceso: quien lo monte en un router da a sus clientes la descripcion de toda la base. Monta handlers propios por modelo.
+// Se conserva por compatibilidad y se quitara en una version mayor.
 func ModelDescribe(w http.ResponseWriter, r *http.Request) {
 	body, err := response.GetBody(r)
 	if err != nil {
@@ -576,6 +670,10 @@ func ModelDescribe(w http.ResponseWriter, r *http.Request) {
 * JSQL
 * @param w http.ResponseWriter, r *http.Request
 **/
+//
+// Deprecated: JSQL es un stub que devuelve el body recibido; no ejecuta nada. Como los demas handlers genericos
+// de este paquete (ModelQuery, ModelCommand, ...), no tiene lista blanca ni control de acceso. Se quitara en una
+// version mayor.
 func JSQL(w http.ResponseWriter, r *http.Request) {
 	body, err := response.GetBody(r)
 	if err != nil {

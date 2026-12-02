@@ -57,7 +57,9 @@ func (s *Ql) OrderBy(fields ...string) *Ql {
 }
 
 /**
-* setOrderBy
+* setOrderBy: Aplica el order_by de Ql.Query (JSON). Los campos ocultos (DefineHidden, idx, jdbid o una ruta JSON
+* dentro de una columna oculta) se ignoran como un nombre desconocido: ordenar por ellos revela su orden relativo.
+* El OrderBy fluido no cambia.
 * @param orders et.Json
 * @return *Ql
 **/
@@ -69,10 +71,10 @@ func (s *Ql) setOrderBy(orders et.Json) *Ql {
 	for key := range orders {
 		switch key {
 		case "asc", "ASC":
-			val := orders.ArrayStr(key)
+			val := s.visibleNames(orders.ArrayStr(key))
 			s.OrderByAsc(val...)
 		case "desc", "DESC":
-			val := orders.ArrayStr(key)
+			val := s.visibleNames(orders.ArrayStr(key))
 			s.OrderByDesc(val...)
 		}
 	}

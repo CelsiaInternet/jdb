@@ -178,7 +178,7 @@ func (s *Inbox) GetInboxesByUserId(userId, appId, kind, status string, page, row
 func (s *Inbox) GetInboxesByClientId(clientId, appId, status string, page, rows int) (et.Items, error) {
 	result, err := s.model.
 		Where("client_id").Eq(clientId).
-		And("app_id").Eq(appId).
+		// And("app_id").Eq(appId).
 		OrderByDesc(jdb.UPDATED_AT).
 		Page(page).
 		Rows(rows)

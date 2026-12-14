@@ -10,9 +10,7 @@ import (
 )
 
 /**
-* main: Prepara un proyecto que consume jdb: completa el go.mod con
-* go mod tidy (solo si ya hay codigo) e instala la guia de agentes de jdb.
-* No fija versiones: tidy toma las que exigen jdb y elvis y nunca las baja.
+* main: Prepara un proyecto que consume jdb: go mod tidy si ya hay codigo e instala la guia de agentes; sale con 1 si algo falla.
 **/
 func main() {
 	if _, err := os.Stat("go.mod"); err != nil {
@@ -39,9 +37,7 @@ func main() {
 }
 
 /**
-* tidy: Ejecuta go mod tidy si el modulo ya tiene paquetes Go. En un
-* proyecto vacio tidy quitaria jdb del go.mod (nada la importa todavia),
-* y despues cmd/install y cmd/create no se podrian ejecutar.
+* tidy: Ejecuta go mod tidy solo si el modulo ya tiene paquetes Go (en un proyecto vacio quitaria jdb del go.mod).
 * @return bool
 **/
 func tidy() bool {

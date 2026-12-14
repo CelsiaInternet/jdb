@@ -24,6 +24,9 @@ type JDB struct {
 
 var conn *JDB
 
+/**
+* init: Crea el singleton conn con el sistema operativo, el nombre del host y los registros vacios de drivers, parametros y BDs.
+**/
 func init() {
 	hostName, err := os.Hostname()
 	if err != nil {
@@ -40,7 +43,7 @@ func init() {
 }
 
 /**
-* Serialize
+* Serialize: Serializa el singleton a JSON (os y host_name; drivers, parametros y BDs no se serializan).
 * @return []byte, error
 **/
 func (s *JDB) Serialize() ([]byte, error) {
@@ -53,7 +56,7 @@ func (s *JDB) Serialize() ([]byte, error) {
 }
 
 /**
-* Describe
+* Describe: Descripcion del singleton: os, host_name, nombres de los drivers registrados y la descripcion de cada BD.
 * @return et.Json
 **/
 func (s *JDB) Describe() et.Json {
@@ -85,8 +88,9 @@ func (s *JDB) Describe() et.Json {
 }
 
 /**
-* ConnectTo
-* @param connection *ConnectParams
+* ConnectTo: Valida los parametros, registra (o reutiliza por nombre) la BD y conecta; con UseCore crea los modelos del schema core.
+* Ojo: NewDatabase devuelve la BD existente con ese nombre y Conected no reconecta si ya tiene conexion.
+* @param connection ConnectParams
 * @return *DB, error
 **/
 func ConnectTo(connection ConnectParams) (*DB, error) {
@@ -123,7 +127,7 @@ func ConnectTo(connection ConnectParams) (*DB, error) {
 }
 
 /**
-* Load
+* Load: Conecta con el driver de DB_DRIVER (postgres por defecto) y los parametros de su registro (variables de entorno).
 * @return *DB, error
 **/
 func Load() (*DB, error) {
@@ -137,8 +141,8 @@ func Load() (*DB, error) {
 }
 
 /**
-* LoadTo
-* @param database string
+* LoadTo: Como Load pero con otro nombre de BD; el host es el primer hostname dado o DB_HOST (se guarda en DB.Host).
+* @param database string, hostname ...string
 * @return *DB, error
 **/
 func LoadTo(database string, hostname ...string) (*DB, error) {
@@ -160,7 +164,7 @@ func LoadTo(database string, hostname ...string) (*DB, error) {
 }
 
 /**
-* Jdb
+* Jdb: Devuelve el singleton con los drivers registrados y las BDs abiertas.
 * @return *JDB
 **/
 func Jdb() *JDB {
@@ -168,7 +172,7 @@ func Jdb() *JDB {
 }
 
 /**
-* GetDB
+* GetDB: BD registrada por nombre; nil si no existe.
 * @param name string
 * @return *DB
 **/
@@ -182,8 +186,8 @@ func GetDB(name string) *DB {
 }
 
 /**
-* GetSchema: Busca un schema por nombre. «schema» lo busca en la primera BD registrada y «db.schema» en la BD db.
-* Antes un nombre sin punto hacia panic (index out of range).
+* GetSchema: Busca un schema por nombre: «schema» en la primera BD registrada y «db.schema» en la BD db; nil sin BD.
+* Ojo: DB.GetSchema crea en memoria un schema para cualquier nombre desconocido, asi que casi nunca devuelve nil.
 * @param name string
 * @return *Schema
 **/
@@ -208,7 +212,7 @@ func GetSchema(name string) *Schema {
 }
 
 /**
-* GetModel
+* GetModel: Busca un modelo por «model» o «schema.model» en la primera BD registrada, o por «db.schema.model»; nil si no existe.
 * @param name string
 * @return *Model
 **/
@@ -255,7 +259,8 @@ func GetModel(name string) *Model {
 }
 
 /**
-* Define
+* define: Responde ModelDefine: describe el model, schema o db indicado en params {type, name}; sin ellos devuelve una ayuda.
+* MSG_MODEL_NOT_FOUND, MSG_SCHEMA_NOT_FOUND o MSG_DATABASE_NOT_FOUND si no existe; un type desconocido devuelve {}.
 * @param params et.Json
 * @return et.Json, error
 **/
@@ -311,9 +316,9 @@ func define(params et.Json) (et.Json, error) {
 }
 
 /**
-* Describe
-* @param kind, name string
-* @return et.Json
+* describe: Responde ModelDescribe: describe un db, schema, model o field («model.field»); sin kind devuelve ayuda y MSG_KIND_NOT_DEFINED.
+* @param kind string, name string
+* @return et.Json, error
 **/
 func describe(kind, name string) (et.Json, error) {
 	help := et.Json{
@@ -378,11 +383,8 @@ func describe(kind, name string) (et.Json, error) {
 }
 
 /**
-* commandsTx: Ejecuta los comandos de ModelCommand, uno por modelo ({"schema.model": {insert|bulk|update|delete|upsert, where}}).
-* Las llaves del where se resuelven a campos del modelo: una que no resuelve da MSG_WHERE_FIELD_NOT_FOUND y un
-* campo oculto MSG_QUERY_HIDDEN_FIELD; los where de todos los modelos se validan antes de ejecutar, asi que en ese
-* caso no se escribe nada. Las filas devueltas van sin campos ocultos (hideRows). Cada comando abre su propia transaccion cuando tx es nil: con varios modelos no es atomico (los anteriores
-* quedan confirmados si uno falla).
+* commandsTx: Ejecuta los comandos de ModelCommand por modelo ({"schema.model": {insert|bulk|update|delete|upsert, where}}).
+* Valida antes los where de todos (MSG_WHERE_FIELD_NOT_FOUND, MSG_QUERY_HIDDEN_FIELD) y no escribe nada si falla; sin tx no es atomico entre comandos. Devuelve las filas sin campos ocultos.
 * @param tx *Tx, params et.Json
 * @return et.Items, error
 **/
@@ -521,9 +523,7 @@ func commandsTx(tx *Tx, params et.Json) (et.Items, error) {
 }
 
 /**
-* hideRows: Quita de las filas que devuelve ModelCommand los campos ocultos del modelo (DefineHidden, idx, jdbid),
-* tanto en la raiz como dentro del source (_data) si viene como objeto. Modifica las filas recibidas. El Command
-* fluido no pasa por aqui y las devuelve completas.
+* hideRows: Quita de las filas los campos ocultos del modelo (DefineHidden, idx, jdbid), en la raiz y dentro de _data; modifica las filas recibidas.
 * @param model *Model, rows []et.Json
 * @return []et.Json
 **/
@@ -560,7 +560,7 @@ func hideRows(model *Model, rows []et.Json) []et.Json {
 }
 
 /**
-* ModelDefine
+* ModelDefine: Handler HTTP: devuelve la definicion del model, schema o db pedido en el body {params: {type, name}}.
 * @param w http.ResponseWriter, r *http.Request
 **/
 //
@@ -585,7 +585,7 @@ func ModelDefine(w http.ResponseWriter, r *http.Request) {
 }
 
 /**
-* ModelQuery
+* ModelQuery: Handler HTTP: ejecuta Ql.Query sobre el modelo del campo from del body y responde el resultado.
 * @param w http.ResponseWriter, r *http.Request
 **/
 //
@@ -617,7 +617,7 @@ func ModelQuery(w http.ResponseWriter, r *http.Request) {
 }
 
 /**
-* ModelCommand
+* ModelCommand: Handler HTTP: ejecuta los comandos del body con commandsTx y responde las filas afectadas (sin campos ocultos).
 * @param w http.ResponseWriter, r *http.Request
 **/
 //
@@ -641,7 +641,7 @@ func ModelCommand(w http.ResponseWriter, r *http.Request) {
 }
 
 /**
-* ModelDescribe
+* ModelDescribe: Handler HTTP: describe el db, schema, model o field pedido en el body {kind, name}.
 * @param w http.ResponseWriter, r *http.Request
 **/
 //
@@ -667,7 +667,7 @@ func ModelDescribe(w http.ResponseWriter, r *http.Request) {
 }
 
 /**
-* JSQL
+* JSQL: Handler HTTP stub: responde el mismo body que recibe.
 * @param w http.ResponseWriter, r *http.Request
 **/
 //

@@ -12,7 +12,7 @@ import (
 )
 
 /**
-* Exists
+* Exists: Ejecuta `SELECT EXISTS (SELECT 1 FROM ... JOIN ... WHERE ...)` y devuelve si hay alguna fila.
 * @param ql *jdb.Ql
 * @return bool, error
 **/
@@ -41,7 +41,7 @@ func (s *Params) Exists(ql *jdb.Ql) (bool, error) {
 }
 
 /**
-* Count
+* Count: Ejecuta `SELECT COUNT(*)` con el from, los joins y el where de la consulta y devuelve el total.
 * @param ql *jdb.Ql
 * @return int, error
 **/
@@ -70,7 +70,7 @@ func (s *Params) Count(ql *jdb.Ql) (int, error) {
 }
 
 /**
-* toInt
+* toInt: Convierte a int un valor numérico, booleano (1/0) o su texto; 0 si no se puede.
 * @param val interface{}
 * @return int
 **/
@@ -95,7 +95,8 @@ func toInt(val interface{}) int {
 }
 
 /**
-* sqlSelect
+* sqlSelect: Arma la cláusula SELECT: columnas sueltas o un objeto JSON `result` según TypeSelect; sin selects
+* usa las columnas por defecto (sin las ocultas). "" si no hay from.
 * @param ql *jdb.Ql
 * @return string
 **/
@@ -128,7 +129,8 @@ func (s *Params) sqlSelect(ql *jdb.Ql) string {
 }
 
 /**
-* asField
+* asField: Renderiza un campo como SQL: columna `alias."col"`, ruta JSON con `->> '$."a"."b"'` y atributo como
+* `COALESCE(source ->> '$."attr"', default)`; "" para otros tipos de columna.
 * @param field jdb.Field
 * @return string
 **/
@@ -156,7 +158,7 @@ func asField(field jdb.Field) string {
 }
 
 /**
-* aliasAsField
+* aliasAsField: Renderiza el campo con asField y agrega `AS "alias"` cuando el alias difiere del nombre.
 * @param field jdb.Field
 * @return string
 **/
@@ -174,8 +176,8 @@ func aliasAsField(field jdb.Field) string {
 }
 
 /**
-* jsonExpr: adapta una expresión SQL para meterla en json_object/json_set conservando el tipo JSON:
-* los booleanos (guardados como 0/1) salen como true/false y las columnas JSON como objeto, no como texto.
+* jsonExpr: Adapta una expresión SQL para json_object/json_set conservando el tipo JSON: los booleanos (0/1)
+* salen como true/false y las columnas JSON como objeto, no como texto.
 * @param expr string, typeData jdb.TypeData
 * @return string
 **/
@@ -191,8 +193,8 @@ func jsonExpr(expr string, typeData jdb.TypeData) string {
 }
 
 /**
-* jsonBuild: objeto JSON con los pares (clave, expresión); si hay source, los pares se fijan
-* sobre el source con json_set (como el `source || jsonb_build_object(...)` de postgres).
+* jsonBuild: Arma un json_object con los pares; si hay source, los fija con json_set sobre `COALESCE(source, '{}')`
+* (como `source || jsonb_build_object(...)` en postgres).
 * @param source string, pairs []string
 * @return string
 **/
@@ -210,7 +212,7 @@ func jsonBuild(source string, pairs []string) string {
 }
 
 /**
-* jsonPair: par para jsonBuild; con source la clave va como ruta '$."key"'.
+* jsonPair: Devuelve el par `clave, expresión` para jsonBuild; con source la clave va como ruta '$."key"', si no como literal.
 * @param key string, expr string, withSource bool
 * @return string
 **/
@@ -223,7 +225,8 @@ func jsonPair(key, expr string, withSource bool) string {
 }
 
 /**
-* agregationValue
+* agregationValue: Renderiza el operando de una agregación: un campo con asField, otro valor con quote y un string
+* como SQL crudo (sin escapar: nunca le pases entrada del usuario).
 * @param val interface{}
 * @return string
 **/
@@ -241,7 +244,7 @@ func agregationValue(val interface{}) string {
 }
 
 /**
-* agregationName
+* agregationName: Devuelve el nombre de la agregación o extracción (SUM, COUNT, YEAR, ...), usado como clave por defecto; "" si no la conoce.
 * @param agg *jdb.Agregation
 * @return string
 **/
@@ -275,7 +278,8 @@ func agregationName(agg *jdb.Agregation) string {
 }
 
 /**
-* asAgregation: SQLite no tiene EXTRACT, se usa strftime.
+* asAgregation: Renderiza la agregación (SUM, COUNT, AVG, MIN, MAX) o la extracción de fecha con
+* `CAST(strftime(...) AS INTEGER)` (SQLite no tiene EXTRACT); otra devuelve el operando.
 * @param agg *jdb.Agregation
 * @return string
 **/
@@ -314,7 +318,7 @@ func asAgregation(agg *jdb.Agregation) string {
 }
 
 /**
-* aliasAsAgregation
+* aliasAsAgregation: Renderiza la agregación con asAgregation y agrega `AS "alias"` si tiene alias.
 * @param agg *jdb.Agregation
 * @return string
 **/
@@ -328,7 +332,7 @@ func aliasAsAgregation(agg *jdb.Agregation) string {
 }
 
 /**
-* sqlColumns
+* sqlColumns: Devuelve la lista de columnas del SELECT (campos y agregaciones con alias); "*" si no hay selects.
 * @param selects []interface{}
 * @return string
 **/
@@ -355,7 +359,8 @@ func (s *Params) sqlColumns(selects []interface{}) string {
 }
 
 /**
-* sqlAtributes: proyección "source" (un solo objeto JSON por fila, en la columna result).
+* sqlAtributes: Arma la proyección source: un solo objeto JSON por fila en la columna `result`, con los campos
+* y agregaciones fijados sobre el source si se seleccionó.
 * @param selects []interface{}
 * @return string
 **/
@@ -411,7 +416,7 @@ func (s *Params) sqlAtributes(selects []interface{}) string {
 }
 
 /**
-* sqlFrom
+* sqlFrom: Devuelve `FROM tabla AS alias` del primer from; "" si no hay.
 * @param froms *jdb.QlFroms
 * @return string
 **/
@@ -424,7 +429,7 @@ func (s *Params) sqlFrom(froms *jdb.QlFroms) string {
 }
 
 /**
-* tableAs
+* tableAs: Devuelve `"tabla" AS alias` del from; "" si es nil.
 * @param from *jdb.QlFrom
 * @return string
 **/
@@ -437,7 +442,7 @@ func (s *Params) tableAs(from *jdb.QlFrom) string {
 }
 
 /**
-* sqlJoin
+* sqlJoin: Arma los INNER/LEFT/RIGHT/FULL JOIN ... ON de la consulta; omite los joins sin condición.
 * @param joins []*jdb.QlJoin
 * @return string
 **/
@@ -466,7 +471,7 @@ func (s *Params) sqlJoin(joins []*jdb.QlJoin) string {
 }
 
 /**
-* sqlWhere
+* sqlWhere: Devuelve `WHERE` con las condiciones; "" si no hay ninguna.
 * @param where *jdb.QlWhere
 * @return string
 **/
@@ -479,7 +484,7 @@ func (s *Params) sqlWhere(where *jdb.QlWhere) string {
 }
 
 /**
-* whereConditions
+* whereConditions: Une las condiciones con su conector (AND/OR), sin paréntesis.
 * @param where *jdb.QlWhere
 * @return string
 **/
@@ -494,7 +499,8 @@ func whereConditions(where *jdb.QlWhere) string {
 }
 
 /**
-* whereCondition
+* whereCondition: Renderiza una condición: campo, operador y valor (BETWEEN aparte); los valores van como literales
+* en el SQL, no como argumentos ligados.
 * @param con *jdb.QlCondition
 * @return string
 **/
@@ -513,7 +519,7 @@ func whereCondition(con *jdb.QlCondition) string {
 }
 
 /**
-* whereBetween
+* whereBetween: Devuelve ` BETWEEN a AND b` si el valor es una lista de dos elementos; "" si no.
 * @param val interface{}
 * @return string
 **/
@@ -527,7 +533,7 @@ func whereBetween(val interface{}) string {
 }
 
 /**
-* arrayItems
+* arrayItems: Devuelve los elementos de un slice (también dentro de un jdb.Value) como []interface{}; nil si no es slice.
 * @param val interface{}
 * @return []interface{}
 **/
@@ -553,7 +559,7 @@ func arrayItems(val interface{}) []interface{} {
 }
 
 /**
-* whereValueTyped
+* whereValueTyped: Renderiza un jdb.Value: un array como lista separada por comas y el resto con quote.
 * @param v jdb.Value
 * @return string
 **/
@@ -572,7 +578,8 @@ func whereValueTyped(v jdb.Value) string {
 }
 
 /**
-* whereValue
+* whereValue: Renderiza un operando del WHERE: campos, concat y búsqueda como expresión, columnas como identificador,
+* listas separadas por comas y el resto como literal con quote.
 * @param val interface{}
 * @return string
 **/
@@ -611,8 +618,8 @@ func whereValue(val interface{}) string {
 }
 
 /**
-* whereOperator: LIKE de SQLite ya ignora mayúsculas (ASCII); Search no tiene índice
-* de texto completo y se resuelve como LIKE '%valor%'.
+* whereOperator: Renderiza el operador con su valor; LIKE de SQLite ya ignora mayúsculas (ASCII) y Search es
+* `LIKE '%' || v || '%'` sin índice (`%` y `_` del valor actúan como comodines). "" si no lo conoce.
 * @param condition *jdb.QlCondition, val interface{}
 * @return string
 **/
@@ -647,6 +654,11 @@ func whereOperator(condition *jdb.QlCondition, val interface{}) string {
 	}
 }
 
+/**
+* whereConnector: Devuelve el conector SQL (\nAND / \nOR) que precede a la siguiente condición; "" si no hay.
+* @param con jdb.Connector
+* @return string
+**/
 func whereConnector(con jdb.Connector) string {
 	switch con {
 	case jdb.And:
@@ -659,7 +671,7 @@ func whereConnector(con jdb.Connector) string {
 }
 
 /**
-* sqlGroupBy: sin alias, GROUP BY no admite "expr AS alias".
+* sqlGroupBy: Devuelve el GROUP BY con los campos sin alias (GROUP BY no admite "expr AS alias"); "" si no hay.
 * @param ql *jdb.Ql
 * @return string
 **/
@@ -677,7 +689,7 @@ func (s *Params) sqlGroupBy(ql *jdb.Ql) string {
 }
 
 /**
-* sqlHaving
+* sqlHaving: Devuelve el HAVING con las condiciones de Havings; "" si no hay.
 * @param ql *jdb.Ql
 * @return string
 **/
@@ -695,7 +707,7 @@ func (s *Params) sqlHaving(ql *jdb.Ql) string {
 }
 
 /**
-* sqlOrderBy
+* sqlOrderBy: Devuelve el ORDER BY con los campos ASC y luego los DESC; "" si no hay.
 * @param ql *jdb.Ql
 * @return string
 **/
@@ -720,7 +732,7 @@ func (s *Params) sqlOrderBy(ql *jdb.Ql) string {
 }
 
 /**
-* sqlLimit
+* sqlLimit: Devuelve `LIMIT n OFFSET m` si hay página, `LIMIT n` si solo hay límite, o "".
 * @param ql *jdb.Ql
 * @return string
 **/
@@ -735,7 +747,7 @@ func (s *Params) sqlLimit(ql *jdb.Ql) string {
 }
 
 /**
-* Select
+* Select: Arma y ejecuta el SELECT completo de la consulta y normaliza el resultado (columnas o el objeto `result`).
 * @param ql *jdb.Ql
 * @return et.Items, error
 **/
@@ -768,7 +780,7 @@ func (s *Params) Select(ql *jdb.Ql) (et.Items, error) {
 }
 
 /**
-* concatField: Campos de un jdb.Concat unidos con un espacio; un nulo cuenta como texto vacio.
+* concatField: Devuelve los campos de un jdb.Concat unidos con un espacio; un nulo cuenta como texto vacío ('' si no hay campos).
 * @param concat jdb.Concat
 * @return string
 **/

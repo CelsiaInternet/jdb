@@ -10,7 +10,7 @@ import (
 )
 
 /**
-* getDetailsTx: Completa la fila con lo que no sale del select: hoy los rollups pedidos (Select o Detail).
+* getDetailsTx: Completa la fila con lo que no sale del select: hoy solo los rollups pedidos (Select o Detail); modifica item.
 * @param tx *Tx, item et.Json
 * @return et.Json, error
 **/
@@ -28,10 +28,8 @@ func (s *Ql) getDetailsTx(tx *Tx, item et.Json) (et.Json, error) {
 }
 
 /**
-* rollupValueTx: Valor de un rollup para la fila: consulta sus Fields en With por las llaves Fk.
-* Con ShowAtrib y un solo campo devuelve el valor del campo; con varios campos, o con ShowObject, un objeto con los campos.
-* Si a la fila le falta una llave o no hay registro relacionado, los campos quedan en nil.
-* Las filas con las mismas llaves comparten la consulta (cache por Ql).
+* rollupValueTx: Valor de un rollup para la fila: consulta sus Fields en With por las llaves Fk y sus Wheres (cache por Ql para llaves iguales).
+* Con ShowAtrib y un campo devuelve el valor; si no, un objeto. Sin llave o sin registro, los campos quedan en nil; MSG_MODEL_NOT_FOUND sin With.
 * @param tx *Tx, rollup *Rollup, item et.Json
 * @return any, error
 **/
@@ -123,7 +121,8 @@ func cloneRollupValue(value any) any {
 }
 
 /**
-* AllTx
+* AllTx: Ejecuta la consulta y completa cada fila con sus rollups; sin tx abre una propia y la confirma o revierte al terminar.
+* MSG_DATABASE_IS_REQUIRED si el Ql no tiene BD.
 * @param tx *Tx
 * @return et.Items, error
 **/
@@ -141,7 +140,7 @@ func (s *Ql) AllTx(tx *Tx) (result et.Items, err error) {
 		// Transaccion propia: se revierte si hay error y se confirma si no (antes un error la dejaba
 		// abierta, reteniendo una conexion del pool)
 		defer tx.finish(&err)
-	} else if s.tx == nil && tx != nil {
+	} else if s.tx == nil {
 		s.tx = tx
 	}
 
@@ -161,9 +160,8 @@ func (s *Ql) AllTx(tx *Tx) (result et.Items, err error) {
 }
 
 /**
-* FirstTx: Devuelve la fila de la posicion n (0 es la primera; n negativo cuenta desde el final, -1 es la ultima).
-* No es «las primeras n filas». Si n queda fuera de rango devuelve un et.Item vacio (Ok false), sin error
-* (antes n == filas o un negativo menor que -filas hacian panic).
+* FirstTx: Fila de la posicion n (0 es la primera; negativo cuenta desde el final, -1 la ultima), no «las primeras n filas».
+* Trae todas las filas de la consulta; fuera de rango devuelve un et.Item vacio (Ok false) sin error.
 * @param tx *Tx, n int
 * @return et.Item, error
 **/
@@ -193,8 +191,7 @@ func (s *Ql) FirstTx(tx *Tx, n int) (et.Item, error) {
 }
 
 /**
-* LastTx: Devuelve la fila n contando desde el final (FirstTx con -n: 1 es la ultima). Fuera de rango devuelve un
-* et.Item vacio, sin panic.
+* LastTx: Fila n contando desde el final (FirstTx con -n: 1 es la ultima); fuera de rango devuelve un et.Item vacio.
 * @param tx *Tx, n int
 * @return et.Item, error
 **/
@@ -203,7 +200,7 @@ func (s *Ql) LastTx(tx *Tx, n int) (et.Item, error) {
 }
 
 /**
-* OneTx
+* OneTx: Primera fila de la consulta (FirstTx con 0).
 * @param tx *Tx
 * @return et.Item, error
 **/
@@ -217,8 +214,8 @@ func (s *Ql) OneTx(tx *Tx) (et.Item, error) {
 }
 
 /**
-* RowsTx
-* @param tx *Tx, limit int
+* RowsTx: Ejecuta la consulta con LIMIT val y el offset de la pagina fijada con Page (sin pagina, desde la primera fila).
+* @param tx *Tx, val int
 * @return et.Items, error
 **/
 func (s *Ql) RowsTx(tx *Tx, val int) (et.Items, error) {
@@ -231,7 +228,7 @@ func (s *Ql) RowsTx(tx *Tx, val int) (et.Items, error) {
 }
 
 /**
-* ItExistsTx
+* ItExistsTx: Indica si la consulta tiene filas; sin tx abre una propia. MSG_DATABASE_IS_REQUIRED sin BD.
 * @param tx *Tx
 * @return bool, error
 **/
@@ -249,7 +246,7 @@ func (s *Ql) ItExistsTx(tx *Tx) (result bool, err error) {
 		// Transaccion propia: se revierte si hay error y se confirma si no (antes un error la dejaba
 		// abierta, reteniendo una conexion del pool)
 		defer tx.finish(&err)
-	} else if s.tx == nil && tx != nil {
+	} else if s.tx == nil {
 		s.tx = tx
 	}
 
@@ -262,7 +259,7 @@ func (s *Ql) ItExistsTx(tx *Tx) (result bool, err error) {
 }
 
 /**
-* CountedTx
+* CountedTx: Cuenta las filas de la consulta; sin tx abre una propia. MSG_DATABASE_IS_REQUIRED sin BD.
 * @param tx *Tx
 * @return int, error
 **/
@@ -280,7 +277,7 @@ func (s *Ql) CountedTx(tx *Tx) (result int, err error) {
 		// Transaccion propia: se revierte si hay error y se confirma si no (antes un error la dejaba
 		// abierta, reteniendo una conexion del pool)
 		defer tx.finish(&err)
-	} else if s.tx == nil && tx != nil {
+	} else if s.tx == nil {
 		s.tx = tx
 	}
 
@@ -293,7 +290,7 @@ func (s *Ql) CountedTx(tx *Tx) (result int, err error) {
 }
 
 /**
-* All
+* All: Ejecuta la consulta y devuelve todas las filas (AllTx sin transaccion).
 * @return et.Items, error
 **/
 func (s *Ql) All() (et.Items, error) {
@@ -301,7 +298,7 @@ func (s *Ql) All() (et.Items, error) {
 }
 
 /**
-* First
+* First: Fila de la posicion n (0 es la primera, negativo desde el final); no «las primeras n filas».
 * @param n int
 * @return et.Item, error
 **/
@@ -310,16 +307,16 @@ func (s *Ql) First(n int) (et.Item, error) {
 }
 
 /**
-* Last
+* Last: Fila n contando desde el final (1 es la ultima).
 * @param n int
-* @return et.Items, error
+* @return et.Item, error
 **/
 func (s *Ql) Last(n int) (et.Item, error) {
 	return s.LastTx(nil, n)
 }
 
 /**
-* One
+* One: Primera fila de la consulta.
 * @return et.Item, error
 **/
 func (s *Ql) One() (et.Item, error) {
@@ -327,7 +324,7 @@ func (s *Ql) One() (et.Item, error) {
 }
 
 /**
-* Rows
+* Rows: Ejecuta la consulta con LIMIT n, respetando la pagina fijada con Page.
 * @param n int
 * @return et.Items, error
 **/
@@ -336,7 +333,7 @@ func (s *Ql) Rows(n int) (et.Items, error) {
 }
 
 /**
-* ItExists
+* ItExists: Indica si la consulta tiene filas.
 * @return bool, error
 **/
 func (s *Ql) ItExists() (bool, error) {
@@ -344,7 +341,7 @@ func (s *Ql) ItExists() (bool, error) {
 }
 
 /**
-* Counted
+* Counted: Cuenta las filas de la consulta.
 * @return int, error
 **/
 func (s *Ql) Counted() (int, error) {
@@ -352,7 +349,7 @@ func (s *Ql) Counted() (int, error) {
 }
 
 /**
-* QueryTx
+* QueryTx: Ejecuta una consulta en JSON (select, join, where, group_by, having, order_by, page, limit, debug) en la transaccion dada.
 * @param tx *Tx, params et.Json
 * @return et.Json, error
 **/
@@ -361,7 +358,7 @@ func (s *Ql) QueryTx(tx *Tx, params et.Json) (et.Json, error) {
 }
 
 /**
-* Query
+* Query: Ejecuta una consulta en JSON (QueryTx sin transaccion); devuelve {ok, count, result} o un objeto con limit 1.
 * @param params et.Json
 * @return et.Json, error
 **/
@@ -370,8 +367,9 @@ func (s *Ql) Query(params et.Json) (et.Json, error) {
 }
 
 /**
-* setJoins
+* setJoins: Agrega los joins del JSON ({with, field, operator, value}); with es un nombre, asi que Join lo ignora si el modelo no esta ya en Froms.
 * @param joins []et.Json
+* @return *Ql
 **/
 func (s *Ql) setJoins(joins []et.Json) *Ql {
 	for _, join := range joins {
@@ -386,7 +384,7 @@ func (s *Ql) setJoins(joins []et.Json) *Ql {
 }
 
 /**
-* SetPage
+* setPage: Fija la pagina de la consulta (Page).
 * @param page int
 * @return *Ql
 **/
@@ -397,11 +395,8 @@ func (s *Ql) setPage(page int) *Ql {
 }
 
 /**
-* setLimitTx: Ejecuta la consulta de Ql.Query segun limit. limit <= 0 devuelve todas las filas (sin tope, como
-* antes), limit == 1 la primera fila como un objeto y limit > 1 las primeras limit filas (RowsTx, respetando page,
-* con tope QUERY_MAX_LIMIT) como lista {ok, count, result}; antes limit > 1 devolvia la fila de la posicion limit,
-* que nunca existe bajo LIMIT limit (siempre vacio). El sql generado va en la respuesta solo si showSql (debug del
-* servidor: modelo o BD), nunca por el debug que manda el cliente.
+* setLimitTx: Ejecuta la consulta de Ql.Query segun limit: <= 0 todas las filas (sin tope), 1 la primera como objeto y > 1 las primeras
+* limit filas (respeta page, tope QUERY_MAX_LIMIT) como {ok, count, result}; agrega sql solo si showSql.
 * @param tx *Tx, limit int, showSql bool
 * @return et.Json, error
 **/
@@ -444,9 +439,8 @@ func (s *Ql) setLimitTx(tx *Tx, limit int, showSql bool) (et.Json, error) {
 }
 
 /**
-* setQueryWheres: Agrega el where de Ql.Query (setWheres) y rechaza las condiciones sobre campos ocultos
-* (DefineHidden, idx, jdbid, o una ruta JSON dentro de una columna oculta) con MSG_QUERY_HIDDEN_FIELD:
-* ignorarlas ampliaria el resultado y permitirlas deja adivinar su valor (like). El Where fluido no cambia.
+* setQueryWheres: Agrega el where de Ql.Query y rechaza con MSG_QUERY_HIDDEN_FIELD las condiciones sobre campos ocultos
+* (DefineHidden, idx, jdbid o una ruta JSON en una columna oculta). El Where fluido no cambia.
 * @param wheres et.Json
 * @return error
 **/
@@ -466,10 +460,8 @@ func (s *Ql) setQueryWheres(wheres et.Json) error {
 }
 
 /**
-* queryTx: Ejecuta una consulta en JSON (select, join, where, group_by, having, order_by, page, limit, debug).
-* Las columnas ocultas se ignoran en select, order_by y group_by y dan error en where. limit omitido vale 1000
-* (las primeras 1000 filas). debug del cliente solo escribe el log; el sql
-* va en la respuesta solo si el modelo o la BD estan en debug.
+* queryTx: Ejecuta una consulta en JSON: ignora columnas ocultas en select, order_by y group_by y las rechaza en where; limit omitido es 1000.
+* El debug del cliente solo escribe el log; el sql va en la respuesta solo si el modelo o la BD estan en debug.
 * @param tx *Tx, query et.Json
 * @return et.Json, error
 **/

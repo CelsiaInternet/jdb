@@ -8,6 +8,9 @@ import (
 	jdb "github.com/celsiainternet/jdb/jdb"
 )
 
+/**
+* main: Sandbox: carga cache, eventos y la base (jdb.Load) e imprime un codigo de la serie users/phone.
+**/
 func main() {
 	_, err := cache.Load()
 	if err != nil {

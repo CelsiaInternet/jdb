@@ -7,7 +7,8 @@ import (
 )
 
 /**
-* setWheres
+* setWheres: Agrega un where JSON (Ql.Query) y resuelve sus llaves a campos del modelo; una llave que no resuelve queda
+* como literal de texto y la condicion no se cumple.
 * @param wheres et.Json
 * @return *Ql
 **/
@@ -26,7 +27,7 @@ func (s *Ql) setWheres(wheres et.Json) *Ql {
 }
 
 /**
-* setHavings
+* setHavings: Agrega el having JSON de Ql.Query. Defecto: usa setWhere en lugar de setWheres y emite HAVING '<json>'.
 * @param havings et.Json
 * @return *Ql
 **/
@@ -43,7 +44,8 @@ func (s *Ql) setHavings(havings et.Json) *Ql {
 }
 
 /**
-* getWhereByPrimaryKeys
+* getWhereByPrimaryKeys: Agrega una condicion de igualdad por cada llave primaria del primer from con su valor en data;
+* error si data no trae alguna.
 * @param data et.Json
 * @return error
 **/
@@ -61,7 +63,7 @@ func (s *Ql) getWhereByPrimaryKeys(data et.Json) error {
 }
 
 /**
-* Where
+* Where: Abre una condicion unida con AND; el nombre se resuelve a campo y, si no resuelve, queda como literal de texto.
 * @param fld interface{}
 * @return *Ql
 **/
@@ -74,8 +76,8 @@ func (s *Ql) Where(fld interface{}) *Ql {
 }
 
 /**
-* And
-* @param val interface{}
+* And: Igual que Where: abre una condicion unida con AND.
+* @param fld interface{}
 * @return *Ql
 **/
 func (s *Ql) And(fld interface{}) *Ql {
@@ -84,7 +86,7 @@ func (s *Ql) And(fld interface{}) *Ql {
 }
 
 /**
-* Or
+* Or: Abre una condicion unida con OR; el nombre se resuelve a campo y, si no resuelve, queda como literal de texto.
 * @param fld interface{}
 * @return *Ql
 **/
@@ -97,7 +99,7 @@ func (s *Ql) Or(fld interface{}) *Ql {
 }
 
 /**
-* Eq
+* Eq: Completa la ultima condicion con el operador igual.
 * @param val interface{}
 * @return *Ql
 **/
@@ -107,7 +109,7 @@ func (s *Ql) Eq(val interface{}) *Ql {
 }
 
 /**
-* Neg
+* Neg: Completa la ultima condicion con el operador distinto.
 * @param val interface{}
 * @return *Ql
 **/
@@ -117,7 +119,7 @@ func (s *Ql) Neg(val interface{}) *Ql {
 }
 
 /**
-* In
+* In: Completa la ultima condicion con IN sobre los valores dados.
 * @param val ...any
 * @return *Ql
 **/
@@ -127,7 +129,7 @@ func (s *Ql) In(val ...any) *Ql {
 }
 
 /**
-* NotIn
+* NotIn: Completa la ultima condicion con NOT IN sobre los valores dados.
 * @param val ...any
 * @return *Ql
 **/
@@ -137,7 +139,7 @@ func (s *Ql) NotIn(val ...any) *Ql {
 }
 
 /**
-* Like
+* Like: Completa la ultima condicion con el operador LIKE.
 * @param val interface{}
 * @return *Ql
 **/
@@ -147,7 +149,7 @@ func (s *Ql) Like(val interface{}) *Ql {
 }
 
 /**
-* More
+* More: Completa la ultima condicion con el operador mayor que.
 * @param val interface{}
 * @return *Ql
 **/
@@ -157,7 +159,7 @@ func (s *Ql) More(val interface{}) *Ql {
 }
 
 /**
-* Less
+* Less: Completa la ultima condicion con el operador menor que.
 * @param val interface{}
 * @return *Ql
 **/
@@ -167,7 +169,7 @@ func (s *Ql) Less(val interface{}) *Ql {
 }
 
 /**
-* MoreEq
+* MoreEq: Completa la ultima condicion con el operador mayor o igual.
 * @param val interface{}
 * @return *Ql
 **/
@@ -177,7 +179,7 @@ func (s *Ql) MoreEq(val interface{}) *Ql {
 }
 
 /**
-* LessEq
+* LessEq: Completa la ultima condicion con el operador menor o igual.
 * @param val interface{}
 * @return *Ql
 **/
@@ -186,9 +188,8 @@ func (s *Ql) LessEq(val interface{}) *Ql {
 	return s
 }
 
-/*
-*
-* Between
+/**
+* Between: Completa la ultima condicion con BETWEEN sobre los valores dados.
 * @param vals interface{}
 * @return *Ql
 **/
@@ -198,7 +199,7 @@ func (s *Ql) Between(vals interface{}) *Ql {
 }
 
 /**
-* IsNull
+* IsNull: Completa la ultima condicion con IS NULL.
 * @return *Ql
 **/
 func (s *Ql) IsNull() *Ql {
@@ -207,7 +208,7 @@ func (s *Ql) IsNull() *Ql {
 }
 
 /**
-* NotNull
+* NotNull: Completa la ultima condicion con IS NOT NULL.
 * @return *Ql
 **/
 func (s *Ql) NotNull() *Ql {
@@ -216,8 +217,8 @@ func (s *Ql) NotNull() *Ql {
 }
 
 /**
-* Having
-* @param field string
+* Having: Abre una condicion del HAVING y devuelve ese QlWhere (no el Ql). El nombre no se resuelve a campo: queda como literal.
+* @param val interface{}
 * @return *QlWhere
 **/
 func (s *Ql) Having(val interface{}) *QlWhere {

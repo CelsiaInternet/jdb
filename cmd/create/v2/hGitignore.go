@@ -3,7 +3,7 @@ package create
 import "github.com/celsiainternet/elvis/file"
 
 /**
-* MakeGitignore: Escribe .gitignore si no existe.
+* MakeGitignore: Escribe .gitignore si no existe; name no se usa.
 * @param name string
 * @return error
 **/

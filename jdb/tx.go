@@ -13,7 +13,7 @@ type Tx struct {
 }
 
 /**
-* newTx: Abre una transaccion sobre la conexion.
+* newTx: Abre una transaccion sobre la conexion y le asigna un id.
 * @param db *sql.DB
 * @return *Tx, error
 **/
@@ -30,7 +30,7 @@ func newTx(db *sql.DB) (*Tx, error) {
 }
 
 /**
-* Commit
+* commit: Confirma la transaccion; no hace nada si no hay sql.Tx.
 * @return error
 **/
 func (s *Tx) commit() error {
@@ -42,7 +42,7 @@ func (s *Tx) commit() error {
 }
 
 /**
-* Rollback
+* rollback: Revierte la transaccion; no hace nada si no hay sql.Tx.
 * @return error
 **/
 func (s *Tx) rollback() error {
@@ -53,6 +53,11 @@ func (s *Tx) rollback() error {
 	return s.Tx.Rollback()
 }
 
+/**
+* query: Ejecuta una consulta dentro de la transaccion; error si la transaccion no esta abierta.
+* @param query string, args ...interface{}
+* @return *sql.Rows, error
+**/
 func (s *Tx) query(query string, args ...interface{}) (*sql.Rows, error) {
 	if s.Tx == nil {
 		return nil, fmt.Errorf("tx is not open")
@@ -62,9 +67,8 @@ func (s *Tx) query(query string, args ...interface{}) (*sql.Rows, error) {
 }
 
 /**
-* Begin: Abre una transaccion en la base para agrupar varios comandos: se pasa a los metodos
-* ...Tx (ExecTx, OneTx, AllTx, ItExistsTx...) y se cierra con End (o Commit / Rollback). Los
-* comandos que reciben una transaccion externa no la confirman ni la revierten.
+* Begin: Abre una transaccion para agrupar comandos: se pasa a los metodos ...Tx y se cierra con End, Commit o Rollback.
+* Los comandos que reciben una transaccion externa no la cierran. MSG_DATABASE_NOT_CONNECTED sin conexion.
 * @return *Tx, error
 **/
 func (s *DB) Begin() (*Tx, error) {
@@ -92,8 +96,7 @@ func (s *Tx) Rollback() error {
 }
 
 /**
-* End: Cierra la transaccion segun el resultado: con err la revierte y devuelve err; sin err la
-* confirma y devuelve el error del commit. Uso: defer o al final, return tx.End(err).
+* End: Cierra la transaccion: con err la revierte y devuelve err; sin err la confirma y devuelve el error del commit.
 * @param err error
 * @return error
 **/
@@ -107,8 +110,7 @@ func (s *Tx) End(err error) error {
 }
 
 /**
-* finish: Para un defer con retorno con nombre: revierte si *err no es nil; si no, confirma y deja
-* en *err el error del commit. Asi una transaccion propia nunca queda abierta.
+* finish: Para un defer con retorno con nombre: revierte si *err no es nil; si no, confirma y deja en *err el error del commit.
 * @param err *error
 **/
 func (s *Tx) finish(err *error) {

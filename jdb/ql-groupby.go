@@ -1,7 +1,7 @@
 package jdb
 
 /**
-* GroupBy
+* GroupBy: Agrega los campos dados al GROUP BY; los nombres que no resuelven a un campo se ignoran.
 * @param fields ...string
 * @return *Ql
 **/
@@ -21,8 +21,7 @@ func (s *Ql) GroupBy(fields ...string) *Ql {
 }
 
 /**
-* setGroupBy: Aplica el group_by de Ql.Query (JSON); los campos ocultos se ignoran como un nombre desconocido.
-* El GroupBy fluido no cambia.
+* setGroupBy: Aplica el group_by de Ql.Query (JSON); los campos ocultos se ignoran como un nombre desconocido. El GroupBy fluido no cambia.
 * @param fields ...string
 * @return *Ql
 **/
@@ -36,7 +35,7 @@ func (s *Ql) setGroupBy(fields ...string) *Ql {
 }
 
 /**
-* getGroupsBy
+* getGroupsBy: Devuelve los nombres de los campos del GROUP BY (para Describe).
 * @return []string
 **/
 func (s *Ql) getGroupsBy() []string {

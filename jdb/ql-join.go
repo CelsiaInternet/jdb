@@ -21,8 +21,8 @@ type QlJoin struct {
 }
 
 /**
-* QlJoin
-* @param tp TypeJoin, from, with string, conditions []*QlCondition
+* join: Agrega a la consulta un join del tipo dado entre from y with con las condiciones dadas.
+* @param tp TypeJoin, from *QlFrom, with *QlFrom, conditions []*QlCondition
 * @return *Ql
 **/
 func (s *Ql) join(tp TypeJoin, from, with *QlFrom, conditions []*QlCondition) *Ql {
@@ -37,8 +37,9 @@ func (s *Ql) join(tp TypeJoin, from, with *QlFrom, conditions []*QlCondition) *Q
 }
 
 /**
-* Join
-* @param withName interface{}, field interface{}, operator interface{}, value interface{}
+* Join: Agrega un INNER JOIN con withName (*Model, *QlFrom o el nombre/alias de un from ya presente) y la condicion
+* fieldFrom operator value. Un string en value queda como literal, no como campo; lo que no resuelve se ignora.
+* @param withName interface{}, fieldFrom string, operator interface{}, value interface{}
 * @return *Ql
 **/
 func (s *Ql) Join(withName interface{}, fieldFrom string, operator interface{}, value interface{}) *Ql {
@@ -87,7 +88,7 @@ func (s *Ql) Join(withName interface{}, fieldFrom string, operator interface{}, 
 }
 
 /**
-* LeftJoin
+* LeftJoin: Como Join, pero LEFT JOIN.
 * @param withName interface{}, fieldFrom string, operator interface{}, value interface{}
 * @return *Ql
 **/
@@ -137,8 +138,8 @@ func (s *Ql) LeftJoin(withName interface{}, fieldFrom string, operator interface
 }
 
 /**
-* RightJoin
-* @param withName interface{}, field string, operator interface{}, value interface{}
+* RightJoin: Como Join, pero RIGHT JOIN.
+* @param withName interface{}, fieldFrom string, operator interface{}, value interface{}
 * @return *Ql
 **/
 func (s *Ql) RightJoin(withName interface{}, fieldFrom string, operator interface{}, value interface{}) *Ql {
@@ -187,8 +188,8 @@ func (s *Ql) RightJoin(withName interface{}, fieldFrom string, operator interfac
 }
 
 /**
-* FullJoin
-* @param withName interface{}, field string, operator interface{}, value interface{}
+* FullJoin: Como Join, pero FULL JOIN.
+* @param withName interface{}, fieldFrom string, operator interface{}, value interface{}
 * @return *Ql
 **/
 func (s *Ql) FullJoin(withName interface{}, fieldFrom string, operator interface{}, value interface{}) *Ql {
@@ -237,8 +238,8 @@ func (s *Ql) FullJoin(withName interface{}, fieldFrom string, operator interface
 }
 
 /**
-* ToJson
-* @return *et.Json
+* ToJson: Describe el join en JSON: tipo, from, with y condiciones.
+* @return et.Json
 **/
 func (s *QlJoin) ToJson() et.Json {
 	conditions := []et.Json{}

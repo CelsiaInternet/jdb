@@ -21,6 +21,10 @@ const (
 	TpCalc
 )
 
+/**
+* Str: Nombre del tipo de columna (column, rollup, related_to, calc); cualquier otro, incluido TpDetail, es "attribute".
+* @return string
+**/
 func (s TypeColumn) Str() string {
 	switch s {
 	case TpColumn:
@@ -37,7 +41,7 @@ func (s TypeColumn) Str() string {
 }
 
 /**
-* StrsToTypeColumn
+* StrsToTypeColumn: Tipo de columna desde su nombre (column, attribute, calc, related_to, rollup); un nombre desconocido es TpAtribute.
 * @param strs string
 * @return TypeColumn
 **/
@@ -98,6 +102,10 @@ const (
 	ToDelete = "-2"
 )
 
+/**
+* DefaultValue: Valor por defecto del tipo de dato (0.0, 0, false, [], objeto, punto geometrico); los demas tipos devuelven "".
+* @return interface{}
+**/
 func (s TypeData) DefaultValue() interface{} {
 	switch s {
 	case TypeDataNumber:
@@ -124,6 +132,10 @@ func (s TypeData) DefaultValue() interface{} {
 	return ""
 }
 
+/**
+* Str: Nombre del tipo de dato (text, memo, number, object, location, …); un tipo desconocido es "none".
+* @return string
+**/
 func (s TypeData) Str() string {
 	switch s {
 	case TypeDataText:
@@ -179,6 +191,11 @@ func (s TypeData) Str() string {
 	}
 }
 
+/**
+* StrsToTypeData: Tipo de dato desde su nombre; los nombres no mapeados (incluidos short-text, key, int, precision, bytes, object) son TypeDataText.
+* @param strs string
+* @return TypeData
+**/
 func StrsToTypeData(strs string) TypeData {
 	switch strs {
 	case "text":
@@ -220,6 +237,11 @@ func StrsToTypeData(strs string) TypeData {
 	return TypeDataText
 }
 
+/**
+* StrToKindType: Tipo de columna y de dato desde el nombre de un tipo de campo; un nombre desconocido es atributo de texto.
+* @param strs string
+* @return TypeColumn, TypeData
+**/
 func StrToKindType(strs string) (TypeColumn, TypeData) {
 	switch strs {
 	case "text":
@@ -276,7 +298,7 @@ type ColumnFields struct {
 }
 
 /**
-* Json
+* Json: Nombres de las columnas de sistema como JSON (key, source, index, project_id, created_at, …).
 * @return et.Json
 **/
 func (s *ColumnFields) Json() et.Json {
@@ -311,6 +333,9 @@ var (
 	CHECKED    string
 )
 
+/**
+* init: Fija los nombres por defecto de las columnas de sistema (_id, _data, idx, _status, jdbid, …).
+**/
 func init() {
 	cf = &ColumnFields{
 		Key:       "_id",
@@ -330,7 +355,7 @@ func init() {
 }
 
 /**
-* SetColumnFields
+* SetColumnFields: Reemplaza los nombres de las columnas de sistema y actualiza las variables globales (KEY, SOURCE, …); INDEX y HISTORYCAL no se actualizan.
 * @param fields *ColumnFields
 **/
 func SetColumnFields(fields *ColumnFields) {
@@ -357,7 +382,7 @@ type Relation struct {
 }
 
 /**
-* GetWhere
+* GetWhere: Condiciones {pk: {eq: valor}} con los valores de las llaves foraneas presentes en from; omite las que no estan.
 * @param from et.Json
 * @return et.Json
 **/
@@ -385,7 +410,7 @@ const (
 )
 
 /**
-* Str
+* Str: Modo del rollup como texto: "objects" o "attribs".
 * @return string
 **/
 func (s ShowRollup) Str() string {
@@ -451,8 +476,8 @@ var rollupOperators = map[string]bool{
 }
 
 /**
-* SetWheres: Condiciones fijas sobre With, unidas con AND a las llaves; reemplaza las anteriores.
-* Cada una es { campo: { operador: valor } }, ej. et.Json{"key": et.Json{"eq": "CC"}}.
+* SetWheres: Reemplaza las condiciones fijas sobre With ({campo: {operador: valor}}, unidas con AND a las llaves).
+* Valida la forma y los operadores: MSG_ROLLUP_WHERE_INVALID o MSG_ROLLUP_OPERATOR_INVALID.
 * @param wheres ...et.Json
 * @return *Rollup, error
 **/
@@ -480,7 +505,7 @@ func (s *Rollup) SetWheres(wheres ...et.Json) (*Rollup, error) {
 
 /**
 * NewRollup: Rollup suelto (sin columna en el modelo) para pasarlo a una consulta con Ql.AddRollups o RunQuery.
-* Sirve para rollups definidos en datos (no en codigo) sin tocar el modelo compartido mientras se consulta.
+* Sirve para rollups definidos en datos sin tocar el modelo compartido mientras se consulta.
 * @param name string, with *Model, fks map[string]string, fields []string, show ShowRollup
 * @return *Rollup
 **/
@@ -526,7 +551,7 @@ func (s *Rollup) getWith(db *DB) *Model {
 }
 
 /**
-* Where
+* Where: Condiciones {campo en With: {eq: valor como texto}} para cada llave Fk, tomando el valor de from (vacio si falta).
 * @param from et.Json
 * @return et.Json
 **/
@@ -543,7 +568,7 @@ func (s *Rollup) Where(from et.Json) et.Json {
 }
 
 /**
-* Serialize
+* Serialize: Serializa el rollup a JSON.
 * @return []byte, error
 **/
 func (s *Rollup) Serialize() ([]byte, error) {
@@ -572,12 +597,15 @@ type Column struct {
 	model       *Model      `json:"-"`
 }
 
+/**
+* init: Registra Column en gob.
+**/
 func init() {
 	gob.Register(&Column{})
 }
 
 /**
-* newColumn
+* newColumn: Crea una columna del modelo con nombre, descripcion, tipos y valor por defecto (sin agregarla al modelo).
 * @param model *Model, name string, description string, typeColumn TypeColumn, typeData TypeData, def interface{}
 * @return *Column
 **/
@@ -595,7 +623,8 @@ func newColumn(model *Model, name string, description string, typeColumn TypeCol
 }
 
 /**
-* newAtribute
+* newAtribute: Atributo de la columna fuente: devuelve la columna existente con ese nombre o crea una nueva (sin agregarla al modelo).
+* Devuelve nil si el modelo no tiene columna fuente; avisa si el nombre no es un identificador simple.
 * @param model *Model, name string, typeData TypeData
 * @return *Column
 **/
@@ -615,7 +644,7 @@ func newAtribute(model *Model, name string, typeData TypeData) *Column {
 }
 
 /**
-* Describe
+* Describe: Definicion de la columna como JSON (nombre, tipos como texto, default, max, min, hidden).
 * @return et.Json
 **/
 func (s *Column) Describe() et.Json {
@@ -634,7 +663,7 @@ func (s *Column) Describe() et.Json {
 }
 
 /**
-* Idx
+* idx: Posicion de la columna en las columnas del modelo; -1 si no tiene modelo o no esta.
 * @return int
 **/
 func (s *Column) idx() int {
@@ -646,7 +675,7 @@ func (s *Column) idx() int {
 }
 
 /**
-* SetDefaultValue
+* SetDefaultValue: Fija el valor por defecto.
 * @param value interface{}
 * @return *Column
 **/
@@ -656,7 +685,7 @@ func (s *Column) SetDefaultValue(value interface{}) *Column {
 }
 
 /**
-* SetHidden
+* SetHidden: Marca o desmarca la columna como oculta.
 * @param hidden bool
 * @return *Column
 **/
@@ -666,7 +695,7 @@ func (s *Column) SetHidden(hidden bool) *Column {
 }
 
 /**
-* SetMax
+* SetMax: Fija el valor maximo.
 * @param max float64
 * @return *Column
 **/
@@ -676,7 +705,7 @@ func (s *Column) SetMax(max float64) *Column {
 }
 
 /**
-* SetMin
+* SetMin: Fija el valor minimo.
 * @param min float64
 * @return *Column
 **/
@@ -686,7 +715,7 @@ func (s *Column) SetMin(min float64) *Column {
 }
 
 /**
-* DefaultValue
+* DefaultValue: Valor por defecto: la hora actual (timezone.Now) para fechas, si no el Default definido.
 * @return interface{}
 **/
 func (s *Column) DefaultValue() interface{} {

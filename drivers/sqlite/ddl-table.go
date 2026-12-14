@@ -11,7 +11,7 @@ import (
 )
 
 /**
-* typeData
+* typeData: Devuelve el tipo SQLite de un TypeData; texto y JSON se guardan como TEXT.
 * @param tp jdb.TypeData
 * @return string
 **/
@@ -36,7 +36,7 @@ func (s *Params) typeData(tp jdb.TypeData) string {
 }
 
 /**
-* defaultValue
+* defaultValue: Devuelve el DEFAULT del CREATE TABLE para un TypeData, ya como literal SQL.
 * @param tp jdb.TypeData
 * @return interface{}
 **/
@@ -69,7 +69,7 @@ func (s *Params) defaultValue(tp jdb.TypeData) interface{} {
 }
 
 /**
-* tableBase: SQLite no tiene esquemas, schema.table se aplana como schema_table.
+* tableBase: Devuelve el nombre sin comillas de la tabla; SQLite no tiene esquemas y schema.table se aplana como schema_table.
 * @param model *jdb.Model
 * @return string
 **/
@@ -82,7 +82,7 @@ func tableBase(model *jdb.Model) string {
 }
 
 /**
-* tableName
+* tableName: Devuelve el nombre de la tabla del modelo entre comillas dobles (schema_table).
 * @param model *jdb.Model
 * @return string
 **/
@@ -91,7 +91,7 @@ func tableName(model *jdb.Model) string {
 }
 
 /**
-* indexName: los nombres de índice son únicos en toda la base, se prefijan con el esquema.
+* indexName: Devuelve el nombre del índice entre comillas, prefijado con el esquema (son únicos en toda la base).
 * @param model *jdb.Model, name string
 * @return string
 **/
@@ -104,7 +104,8 @@ func indexName(model *jdb.Model, name string) string {
 }
 
 /**
-* ddlTable: SQLite no admite ALTER TABLE ADD CONSTRAINT, la llave primaria y las foráneas van en el CREATE.
+* ddlTable: Genera el CREATE TABLE IF NOT EXISTS con las columnas, la llave primaria y las foráneas (SQLite
+* no admite ALTER TABLE ADD CONSTRAINT).
 * @param model *jdb.Model, table string
 * @return string
 **/
@@ -125,7 +126,7 @@ func (s *Params) ddlTable(model *jdb.Model, table string) string {
 }
 
 /**
-* ddlPrimaryKey
+* ddlPrimaryKey: Devuelve la cláusula PRIMARY KEY con las llaves ordenadas; "" si el modelo no tiene.
 * @param model *jdb.Model
 * @return string
 **/
@@ -144,7 +145,8 @@ func (s *Params) ddlPrimaryKey(model *jdb.Model) string {
 }
 
 /**
-* ddlForeignKeys
+* ddlForeignKeys: Devuelve las cláusulas CONSTRAINT ... FOREIGN KEY ... REFERENCES del modelo, ordenadas por
+* nombre, con ON DELETE/ON UPDATE CASCADE si están definidos.
 * @param model *jdb.Model
 * @return []string
 **/
@@ -189,8 +191,8 @@ func (s *Params) ddlForeignKeys(model *jdb.Model) []string {
 }
 
 /**
-* ddlTableRename
-* @param table, newName string
+* ddlTableRename: Genera el ALTER TABLE ... RENAME TO al nombre nuevo (entre comillas).
+* @param table string, newName string
 * @return string
 **/
 func (s *Params) ddlTableRename(table, newName string) string {
@@ -198,8 +200,9 @@ func (s *Params) ddlTableRename(table, newName string) string {
 }
 
 /**
-* ddlTableInsertTo: copia solo las columnas que existen en la tabla de origen.
-* @param model *jdb.Model, target, origin string, current map[string]bool
+* ddlTableInsertTo: Genera el INSERT INTO ... SELECT que copia solo las columnas del modelo que existen en el
+* origen; "" si no hay ninguna.
+* @param model *jdb.Model, target string, origin string, current map[string]bool
 * @return string
 **/
 func (s *Params) ddlTableInsertTo(model *jdb.Model, target, origin string, current map[string]bool) string {
@@ -219,7 +222,7 @@ func (s *Params) ddlTableInsertTo(model *jdb.Model, target, origin string, curre
 }
 
 /**
-* ddlTableDrop
+* ddlTableDrop: Genera el DROP TABLE IF EXISTS de la tabla.
 * @param table string
 * @return string
 **/
@@ -228,7 +231,7 @@ func (s *Params) ddlTableDrop(table string) string {
 }
 
 /**
-* ddlTableEmpty: SQLite no tiene TRUNCATE.
+* ddlTableEmpty: Genera un DELETE FROM sin WHERE para vaciar la tabla (SQLite no tiene TRUNCATE).
 * @param table string
 * @return string
 **/

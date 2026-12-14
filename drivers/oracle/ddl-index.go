@@ -9,8 +9,8 @@ import (
 )
 
 /**
-* ddlIndex: los atributos se indexan por JSON_VALUE (índice basado en función); las columnas
-* CLOB no admiten índice B-tree y se omiten.
+* ddlIndex: CREATE INDEX de una columna, o por JSON_VALUE (índice basado en función) si es un atributo del source.
+* Devuelve "" para columnas CLOB, que no admiten índice B-tree.
 * @param model *jdb.Model, name string, col *jdb.Column
 * @return string
 **/
@@ -28,7 +28,7 @@ func ddlIndex(model *jdb.Model, name string, col *jdb.Column) string {
 }
 
 /**
-* ddlUniqueIndex
+* ddlUniqueIndex: CREATE UNIQUE INDEX de una columna real; "" si es un atributo o una columna CLOB.
 * @param model *jdb.Model, name string, col *jdb.Column
 * @return string
 **/
@@ -41,7 +41,7 @@ func ddlUniqueIndex(model *jdb.Model, name string, col *jdb.Column) string {
 }
 
 /**
-* ddlTableIndex: llave primaria, foráneas, índices y únicos, en ese orden.
+* ddlTableIndex: Sentencias de llave primaria, foráneas, índices y únicos, en ese orden (índices y únicos ordenados por nombre).
 * @param model *jdb.Model
 * @return []string
 **/

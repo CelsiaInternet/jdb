@@ -17,8 +17,8 @@ import (
 var jsonColumnTypes = []jdb.TypeData{jdb.TypeDataObject, jdb.TypeDataMultiSelect, jdb.TypeDataGeometry}
 
 /**
-* returningResult: expresión del RETURNING, un objeto JSON con las columnas (las pedidas en
-* Returns(...) o todas) fijadas sobre el source, como `source || jsonb_build_object(...)` en postgres.
+* returningResult: Expresión `... AS "result"` del RETURNING: objeto JSON con las columnas pedidas
+* (o todas las TpColumn) fijadas sobre el source, como `source || jsonb_build_object(...)` en postgres.
 * @param from *jdb.QlFrom, requested []*jdb.Field
 * @return string
 **/
@@ -54,8 +54,8 @@ func returningResult(from *jdb.QlFrom, requested []*jdb.Field) string {
 }
 
 /**
-* sqlInsert: las columnas van como argumentos ligados y los atributos (declarados o no) se
-* agrupan en el source, que viaja como un solo argumento JSON.
+* sqlInsert: Arma el INSERT ... RETURNING con las columnas como argumentos ligados (?N, json(?N) para
+* JSON); los atributos (declarados o no) van al source como un solo argumento JSON.
 * @param command *jdb.Command
 * @return string, []any
 **/
@@ -105,8 +105,8 @@ func (s *Params) sqlInsert(command *jdb.Command) (string, []any) {
 }
 
 /**
-* sqlUpdate: cada atributo se fija con json_set sobre el source (reemplazo de primer nivel,
-* igual que `source || $1::jsonb` en postgres); ruta y valor van como argumentos ligados.
+* sqlUpdate: Arma el UPDATE ... WHERE ... RETURNING; columnas como argumentos ligados (CALC como SQL) y atributos
+* con json_set sobre el source (reemplazo de primer nivel). Devuelve "" si no hay nada que fijar.
 * @param command *jdb.Command
 * @return string, []any
 **/
@@ -164,7 +164,7 @@ func (s *Params) sqlUpdate(command *jdb.Command) (string, []any) {
 }
 
 /**
-* sqlDelete
+* sqlDelete: Arma el DELETE FROM ... WHERE ... RETURNING sobre la tabla con alias; no usa argumentos.
 * @param command *jdb.Command
 * @return string, []any
 **/
@@ -181,7 +181,8 @@ func (s *Params) sqlDelete(command *jdb.Command) (string, []any) {
 }
 
 /**
-* Command
+* Command: Genera y ejecuta el INSERT/UPDATE/DELETE del comando y normaliza el resultado; UPDATE y DELETE
+* sin WHERE devuelven MSG_WHERE_REQUIRED, y sin SQL que ejecutar devuelve una lista vacía.
 * @param command *jdb.Command
 * @return et.Items, error
 **/
@@ -225,7 +226,7 @@ func (s *Params) Command(command *jdb.Command) (et.Items, error) {
 }
 
 /**
-* updateExpression: Expresion SQL de un valor que es una agregacion (CALC) en un UPDATE.
+* updateExpression: Devuelve la expresión SQL de un valor que es una agregación (CALC) en un UPDATE, y si lo era.
 * @param val any
 * @return string, bool
 **/

@@ -16,6 +16,10 @@ const (
 	Or
 )
 
+/**
+* Str: Nombre del conector en texto ("and", "or"; vacio para NoC).
+* @return string
+**/
 func (s Connector) Str() string {
 	switch s {
 	case And:
@@ -47,7 +51,7 @@ const (
 )
 
 /**
-* Command
+* str: Nombre del operador en JSON ("eq", "neg", "in", "like", …, "search"); NotIn y los desconocidos devuelven "any".
 * @return string
 **/
 func (s *Operator) str() string {
@@ -82,7 +86,8 @@ func (s *Operator) str() string {
 }
 
 /**
-* StrToOperator
+* StrToOperator: Operador desde su nombre JSON ("eq", "neg", "in", "like", "more", "less", "moreEq", "lessEq", "between", "isNull",
+* "notNull", "search") o simbolo (=, !=, >, <, >=, <=); distingue mayusculas. "notIn" no se reconoce y devuelve NoP.
 * @param str string
 * @return Operator
 **/
@@ -148,6 +153,10 @@ const (
 	CommandExtractSecond
 )
 
+/**
+* Str: Nombre SQL de la agregacion (SUM, COUNT, AVG, MIN, MAX, VALUE, CALC, EXTRACT_*); vacio para Nag.
+* @return string
+**/
 func (s TypeAgregation) Str() string {
 	switch s {
 	case AgregationSum:
@@ -193,6 +202,10 @@ type Agregation struct {
 	As         string
 }
 
+/**
+* asName: Nombre de la agregacion como "FUNC(valor):alias"; sin alias usa el nombre de la funcion.
+* @return string
+**/
 func (s *Agregation) asName() string {
 	if s.As != "" {
 		return fmt.Sprintf("%s(%v):%s", s.Agregation.Str(), s.Value, s.As)
@@ -200,6 +213,11 @@ func (s *Agregation) asName() string {
 	return fmt.Sprintf("%s(%v):%s", s.Agregation.Str(), s.Value, s.Agregation.Str())
 }
 
+/**
+* SUM: Agregacion SUM sobre value; el alias solo se usa si es un identificador valido (ValidAlias), si no queda "SUM".
+* @param value interface{}, as ...string
+* @return *Agregation
+**/
 func SUM(value interface{}, as ...string) *Agregation {
 	aS := AgregationSum.Str()
 	if len(as) > 0 && ValidAlias(as[0]) {
@@ -212,6 +230,11 @@ func SUM(value interface{}, as ...string) *Agregation {
 	}
 }
 
+/**
+* COUNT: Agregacion COUNT sobre value; el alias solo se usa si es un identificador valido (ValidAlias), si no queda "COUNT".
+* @param value interface{}, as ...string
+* @return *Agregation
+**/
 func COUNT(value interface{}, as ...string) *Agregation {
 	aS := AgregationCount.Str()
 	if len(as) > 0 && ValidAlias(as[0]) {
@@ -224,6 +247,11 @@ func COUNT(value interface{}, as ...string) *Agregation {
 	}
 }
 
+/**
+* AVG: Agregacion AVG sobre value; el alias solo se usa si es un identificador valido (ValidAlias), si no queda "AVG".
+* @param value interface{}, as ...string
+* @return *Agregation
+**/
 func AVG(value interface{}, as ...string) *Agregation {
 	aS := AgregationAvg.Str()
 	if len(as) > 0 && ValidAlias(as[0]) {
@@ -236,6 +264,11 @@ func AVG(value interface{}, as ...string) *Agregation {
 	}
 }
 
+/**
+* MIN: Agregacion MIN sobre value; el alias solo se usa si es un identificador valido (ValidAlias), si no queda "MIN".
+* @param value interface{}, as ...string
+* @return *Agregation
+**/
 func MIN(value interface{}, as ...string) *Agregation {
 	aS := AgregationMin.Str()
 	if len(as) > 0 && ValidAlias(as[0]) {
@@ -248,6 +281,11 @@ func MIN(value interface{}, as ...string) *Agregation {
 	}
 }
 
+/**
+* MAX: Agregacion MAX sobre value; el alias solo se usa si es un identificador valido (ValidAlias), si no queda "MAX".
+* @param value interface{}, as ...string
+* @return *Agregation
+**/
 func MAX(value interface{}, as ...string) *Agregation {
 	aS := AgregationMax.Str()
 	if len(as) > 0 && ValidAlias(as[0]) {
@@ -260,6 +298,11 @@ func MAX(value interface{}, as ...string) *Agregation {
 	}
 }
 
+/**
+* VALUE: Valor sin agregar (VALUE) en un select; el alias solo se usa si es valido (ValidAlias), si no queda "VALUE".
+* @param value interface{}, as ...string
+* @return *Agregation
+**/
 func VALUE(value interface{}, as ...string) *Agregation {
 	aS := CommandValue.Str()
 	if len(as) > 0 && ValidAlias(as[0]) {
@@ -273,8 +316,8 @@ func VALUE(value interface{}, as ...string) *Agregation {
 }
 
 /**
-* CALC: Expresion SQL cruda en un select o en el valor de un comando (p. ej. CALC("value + 1")).
-* La expresion se escribe tal cual en el SQL: nunca construyas value con entrada del usuario.
+* CALC: Expresion SQL cruda en un select o en el valor de un comando (p. ej. CALC("value + 1")); alias validado con ValidAlias.
+* SQL crudo: se escribe tal cual, nunca construyas value con entrada del usuario.
 * @param value string, as ...string
 * @return *Agregation
 **/
@@ -290,6 +333,11 @@ func CALC(value string, as ...string) *Agregation {
 	}
 }
 
+/**
+* EXTRACT_YEAR: Extrae el anio de value; el alias solo se usa si es valido (ValidAlias), si no queda "EXTRACT_YEAR".
+* @param value interface{}, as ...string
+* @return *Agregation
+**/
 func EXTRACT_YEAR(value interface{}, as ...string) *Agregation {
 	aS := CommandExtractYear.Str()
 	if len(as) > 0 && ValidAlias(as[0]) {
@@ -302,6 +350,11 @@ func EXTRACT_YEAR(value interface{}, as ...string) *Agregation {
 	}
 }
 
+/**
+* EXTRACT_MONTH: Extrae el mes de value; el alias solo se usa si es valido (ValidAlias), si no queda "EXTRACT_MONTH".
+* @param value interface{}, as ...string
+* @return *Agregation
+**/
 func EXTRACT_MONTH(value interface{}, as ...string) *Agregation {
 	aS := CommandExtractMonth.Str()
 	if len(as) > 0 && ValidAlias(as[0]) {
@@ -314,6 +367,11 @@ func EXTRACT_MONTH(value interface{}, as ...string) *Agregation {
 	}
 }
 
+/**
+* EXTRACT_DAY: Extrae el dia de value; el alias solo se usa si es valido (ValidAlias), si no queda "EXTRACT_DAY".
+* @param value interface{}, as ...string
+* @return *Agregation
+**/
 func EXTRACT_DAY(value interface{}, as ...string) *Agregation {
 	aS := CommandExtractDay.Str()
 	if len(as) > 0 && ValidAlias(as[0]) {
@@ -326,6 +384,11 @@ func EXTRACT_DAY(value interface{}, as ...string) *Agregation {
 	}
 }
 
+/**
+* EXTRACT_HOUR: Extrae la hora de value; el alias solo se usa si es valido (ValidAlias), si no queda "EXTRACT_HOUR".
+* @param value interface{}, as ...string
+* @return *Agregation
+**/
 func EXTRACT_HOUR(value interface{}, as ...string) *Agregation {
 	aS := CommandExtractHour.Str()
 	if len(as) > 0 && ValidAlias(as[0]) {
@@ -338,6 +401,11 @@ func EXTRACT_HOUR(value interface{}, as ...string) *Agregation {
 	}
 }
 
+/**
+* EXTRACT_MINUTE: Extrae el minuto de value; el alias solo se usa si es valido (ValidAlias), si no queda "EXTRACT_MINUTE".
+* @param value interface{}, as ...string
+* @return *Agregation
+**/
 func EXTRACT_MINUTE(value interface{}, as ...string) *Agregation {
 	aS := CommandExtractMinute.Str()
 	if len(as) > 0 && ValidAlias(as[0]) {
@@ -350,6 +418,11 @@ func EXTRACT_MINUTE(value interface{}, as ...string) *Agregation {
 	}
 }
 
+/**
+* EXTRACT_SECOND: Extrae el segundo de value; el alias solo se usa si es valido (ValidAlias), si no queda "EXTRACT_SECOND".
+* @param value interface{}, as ...string
+* @return *Agregation
+**/
 func EXTRACT_SECOND(value interface{}, as ...string) *Agregation {
 	aS := CommandExtractSecond.Str()
 	if len(as) > 0 && ValidAlias(as[0]) {
@@ -393,9 +466,9 @@ type QlCondition struct {
 }
 
 /**
-* newQlCondition
-* @params field interface{}
-* @return QlWhere
+* newQlCondition: Condicion sobre field sin conector ni operador y con valor "".
+* @param field interface{}
+* @return *QlCondition
 **/
 func newQlCondition(field interface{}) *QlCondition {
 	result := &QlCondition{
@@ -407,6 +480,12 @@ func newQlCondition(field interface{}) *QlCondition {
 	return result
 }
 
+/**
+* ConditionByJson: Convierte un where JSON ({campo: {operador: valor}}) en condiciones unidas con AND. Defecto: compara la llave en
+* minusculas con "AND"/"OR", asi que los grupos and/or nunca se reconocen y se tratan como un campo.
+* @param conditions et.Json
+* @return []*QlCondition
+**/
 func ConditionByJson(conditions et.Json) []*QlCondition {
 	result := make([]*QlCondition, 0)
 
@@ -442,6 +521,11 @@ func ConditionByJson(conditions et.Json) []*QlCondition {
 	return result
 }
 
+/**
+* conditionByJson: Condicion desde {campo: {operador: valor}}; si hay varias llaves u operadores queda el ultimo leido (orden de mapa).
+* @param condition et.Json
+* @return *QlCondition
+**/
 func conditionByJson(condition et.Json) *QlCondition {
 	result := &QlCondition{}
 	for key := range condition {
@@ -455,6 +539,10 @@ func conditionByJson(condition et.Json) *QlCondition {
 	return result
 }
 
+/**
+* fieldToString: Nombre del campo de la condicion como texto (asName de un Field o Agregation, o el valor con %v).
+* @return string
+**/
 func (s *QlCondition) fieldToString() string {
 	switch v := s.Field.(type) {
 	case *Field:
@@ -470,6 +558,10 @@ func (s *QlCondition) fieldToString() string {
 	}
 }
 
+/**
+* ToJson: Condicion como JSON {campo: {operador: Value}}.
+* @return et.Json
+**/
 func (s *QlCondition) ToJson() et.Json {
 	return et.Json{
 		s.fieldToString(): et.Json{
@@ -478,6 +570,11 @@ func (s *QlCondition) ToJson() et.Json {
 	}
 }
 
+/**
+* setValue: Guarda value con su tipo (ValueTypeField, Agregation, String, Number, Boolean, DateTime, Json, JsonArray, Array,
+* Binary o Null); un tipo desconocido se guarda como texto (%v).
+* @param value interface{}
+**/
 func (s *QlCondition) setValue(value interface{}) {
 	switch v := value.(type) {
 	case *Field:
@@ -559,12 +656,8 @@ func (s *QlCondition) setValue(value interface{}) {
 }
 
 /**
-* resolveWhereField turns a plain column-name string into the *Field that
-* getField resolves it to, so Where/And/Or store a real field reference
-* instead of a bare name - a driver has no way to tell a raw string field
-* reference apart from a string literal value, and would render it as one.
-* Non-string values, and names that don't resolve to a declared field, are
-* passed through unchanged.
+* resolveWhereField: Convierte un nombre de columna (string) en el *Field que devuelve getField, para que el driver no lo escriba
+* como literal; los valores que no son string o los nombres que no resuelven se devuelven sin cambio.
 * @param fld interface{}, getField func(string) *Field
 * @return interface{}
 **/
@@ -588,7 +681,7 @@ type QlWhere struct {
 }
 
 /**
-* newQlWhere
+* newQlWhere: QlWhere vacio, sin debug.
 * @return *QlWhere
 **/
 func newQlWhere() *QlWhere {
@@ -599,7 +692,7 @@ func newQlWhere() *QlWhere {
 }
 
 /**
-* Debug
+* Debug: Activa el modo debug del where.
 * @return *QlWhere
 **/
 func (s *QlWhere) Debug() *QlWhere {
@@ -609,7 +702,7 @@ func (s *QlWhere) Debug() *QlWhere {
 }
 
 /**
-* addCondition
+* AddCondition: Agrega una condicion al final; si no es la primera y no tiene conector, la une con AND.
 * @param condition *QlCondition
 * @return *QlWhere
 **/
@@ -627,8 +720,8 @@ func (s *QlWhere) AddCondition(condition *QlCondition) *QlWhere {
 }
 
 /**
-* setWhere
-* @param val field interface{}
+* setWhere: Abre una condicion sobre field unida con AND (sin conector si es la primera).
+* @param field interface{}
 * @return *QlWhere
 **/
 func (s *QlWhere) setWhere(field interface{}) *QlWhere {
@@ -641,8 +734,8 @@ func (s *QlWhere) setWhere(field interface{}) *QlWhere {
 }
 
 /**
-* setOr
-* @param val field interface{}
+* setOr: Abre una condicion sobre field unida con OR.
+* @param field interface{}
 * @return *QlWhere
 **/
 func (s *QlWhere) setOr(field interface{}) *QlWhere {
@@ -652,7 +745,7 @@ func (s *QlWhere) setOr(field interface{}) *QlWhere {
 }
 
 /**
-* condition
+* condition: Ultima condicion del where (la que llenan los operadores); nil si no hay ninguna.
 * @return *QlCondition
 **/
 func (s *QlWhere) condition() *QlCondition {
@@ -665,7 +758,7 @@ func (s *QlWhere) condition() *QlCondition {
 }
 
 /**
-* Where
+* Where: Abre una condicion sobre fld (AND si ya hay otras); el siguiente operador la completa.
 * @param fld interface{}
 * @return *QlWhere
 **/
@@ -674,7 +767,7 @@ func (s *QlWhere) Where(fld interface{}) *QlWhere {
 }
 
 /**
-* And
+* And: Igual que Where: abre una condicion unida con AND.
 * @param fld interface{}
 * @return *QlWhere
 **/
@@ -683,8 +776,8 @@ func (s *QlWhere) And(fld interface{}) *QlWhere {
 }
 
 /**
-* Or
-* @param val interface{}
+* Or: Abre una condicion sobre fld unida con OR.
+* @param fld interface{}
 * @return *QlWhere
 **/
 func (s *QlWhere) Or(fld interface{}) *QlWhere {
@@ -692,9 +785,9 @@ func (s *QlWhere) Or(fld interface{}) *QlWhere {
 }
 
 /**
-* Eq
+* Eq: Pone el operador = y el valor en la ultima condicion; sin condicion no hace nada.
 * @param val interface{}
-* @return QlWhere
+* @return *QlWhere
 **/
 func (s *QlWhere) Eq(val interface{}) *QlWhere {
 	condition := s.condition()
@@ -708,9 +801,9 @@ func (s *QlWhere) Eq(val interface{}) *QlWhere {
 }
 
 /**
-* Neg
+* Neg: Pone el operador != y el valor en la ultima condicion; sin condicion no hace nada.
 * @param val interface{}
-* @return QlWhere
+* @return *QlWhere
 **/
 func (s *QlWhere) Neg(val interface{}) *QlWhere {
 	condition := s.condition()
@@ -724,9 +817,9 @@ func (s *QlWhere) Neg(val interface{}) *QlWhere {
 }
 
 /**
-* In
+* In: Pone el operador IN con los valores en la ultima condicion; sin condicion no hace nada.
 * @param val ...any
-* @return QlWhere
+* @return *QlWhere
 **/
 func (s *QlWhere) In(val ...any) *QlWhere {
 	condition := s.condition()
@@ -740,9 +833,9 @@ func (s *QlWhere) In(val ...any) *QlWhere {
 }
 
 /**
-* NotIn
+* NotIn: Pone el operador NOT IN con los valores en la ultima condicion; sin condicion no hace nada.
 * @param val ...any
-* @return QlWhere
+* @return *QlWhere
 **/
 func (s *QlWhere) NotIn(val ...any) *QlWhere {
 	condition := s.condition()
@@ -756,9 +849,9 @@ func (s *QlWhere) NotIn(val ...any) *QlWhere {
 }
 
 /**
-* Like
+* Like: Pone el operador LIKE y el valor en la ultima condicion; sin condicion no hace nada.
 * @param val interface{}
-* @return QlWhere
+* @return *QlWhere
 **/
 func (s *QlWhere) Like(val interface{}) *QlWhere {
 	condition := s.condition()
@@ -772,9 +865,9 @@ func (s *QlWhere) Like(val interface{}) *QlWhere {
 }
 
 /**
-* More
+* More: Pone el operador > y el valor en la ultima condicion; sin condicion no hace nada.
 * @param val interface{}
-* @return QlWhere
+* @return *QlWhere
 **/
 func (s *QlWhere) More(val interface{}) *QlWhere {
 	condition := s.condition()
@@ -788,9 +881,9 @@ func (s *QlWhere) More(val interface{}) *QlWhere {
 }
 
 /**
-* Less
+* Less: Pone el operador < y el valor en la ultima condicion; sin condicion no hace nada.
 * @param val interface{}
-* @return QlWhere
+* @return *QlWhere
 **/
 func (s *QlWhere) Less(val interface{}) *QlWhere {
 	condition := s.condition()
@@ -804,9 +897,9 @@ func (s *QlWhere) Less(val interface{}) *QlWhere {
 }
 
 /**
-* MoreEq
+* MoreEq: Pone el operador >= y el valor en la ultima condicion; sin condicion no hace nada.
 * @param val interface{}
-* @return QlWhere
+* @return *QlWhere
 **/
 func (s *QlWhere) MoreEq(val interface{}) *QlWhere {
 	condition := s.condition()
@@ -820,9 +913,9 @@ func (s *QlWhere) MoreEq(val interface{}) *QlWhere {
 }
 
 /**
-* LessEq
+* LessEq: Pone el operador <= y el valor en la ultima condicion; sin condicion no hace nada.
 * @param val interface{}
-* @return QlWhere
+* @return *QlWhere
 **/
 func (s *QlWhere) LessEq(val interface{}) *QlWhere {
 	condition := s.condition()
@@ -836,9 +929,9 @@ func (s *QlWhere) LessEq(val interface{}) *QlWhere {
 }
 
 /**
-* Between
-* @param val1, val2 interface{}
-* @return QlWhere
+* Between: Pone BETWEEN en la ultima condicion; vals debe ser un []interface{} con los dos limites, si no se ignora.
+* @param vals interface{}
+* @return *QlWhere
 **/
 func (s *QlWhere) Between(vals interface{}) *QlWhere {
 	val, ok := vals.([]interface{})
@@ -857,7 +950,7 @@ func (s *QlWhere) Between(vals interface{}) *QlWhere {
 }
 
 /**
-* IsNull
+* IsNull: Pone el operador IS NULL en la ultima condicion; sin condicion no hace nada.
 * @return *QlWhere
 **/
 func (s *QlWhere) IsNull() *QlWhere {
@@ -871,7 +964,7 @@ func (s *QlWhere) IsNull() *QlWhere {
 }
 
 /**
-* NotNull
+* NotNull: Pone el operador IS NOT NULL en la ultima condicion; sin condicion no hace nada.
 * @return *QlWhere
 **/
 func (s *QlWhere) NotNull() *QlWhere {
@@ -885,7 +978,7 @@ func (s *QlWhere) NotNull() *QlWhere {
 }
 
 /**
-* getWheres
+* getWheres: Condiciones como JSON: la primera en la raiz y las demas en las listas "AND" y "OR" segun su conector.
 * @return et.Json
 **/
 func (s *QlWhere) getWheres() et.Json {
@@ -917,7 +1010,8 @@ func (s *QlWhere) getWheres() et.Json {
 }
 
 /**
-* setWheres
+* setWheres: Agrega las condiciones de un where JSON ({campo: {operador: valor}} y grupos and/or, sin importar mayusculas); in y
+* notIn expanden listas. La llave se guarda como texto, sin resolver a campo; el orden de las llaves es el del mapa.
 * @param wheres et.Json
 * @return *QlWhere
 **/

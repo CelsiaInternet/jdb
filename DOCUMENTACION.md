@@ -281,7 +281,7 @@ list, err := jdb.RunQuery(users, et.Json{
 | `selects` | lista de nombres | Campos a devolver. Sin `selects`, el registro completo sin las columnas ocultas. Un campo oculto se ignora, como uno desconocido; en `wheres` (también dentro de `and`/`or` y en `concat.fields`) devuelve error. |
 | `order_by` | `{"asc": [...], "desc": [...]}` | Aplica primero `asc` y luego `desc`. Un nombre que no es campo, o un campo oculto, devuelve el error `Columna no válida en el query (x)`. |
 | `page` | entero | Desde 1; por defecto 1. |
-| `rows` | entero | Filas por página; alias `limit`. Por defecto `QUERY_DEFAULT_LIMIT` (100) y como máximo `QUERY_MAX_LIMIT` (1000). |
+| `rows` | entero | Filas por página. Si falta, es menor que 1 o supera el tope, vale `QUERY_MAX_LIMIT` (100 por defecto; se cambia para todo el proceso con `jdb.SetQueryLimit(n)`). `limit` ya no se lee. |
 | `join`, `left_join`, `right_join`, `full_join` | lista | Se leen, pero hoy no generan el `JOIN`. |
 
 Operadores de `wheres` (distinguen mayúsculas): `eq`, `neg`, `more`, `less`, `moreEq`, `lessEq`, `like` (en Postgres `ILIKE`), `in` (lista), `search` (contiene el texto, sin índice), `isNull` y `notNull` (el valor se ignora). `notIn` y `between` **no** están soportados (ver Limitaciones). Va un operador por condición: dos operadores en el mismo objeto escriben sobre la misma condición.
@@ -312,7 +312,7 @@ Respuesta (`et.List`):
 | Campo desconocido u oculto en `selects` | Se ignora | Error `Columna no valida en la consulta (x)` |
 | Campo oculto en `wheres` | Error `Campo oculto no permitido en el where del query (x)` | Se ignora |
 | `order_by` desconocido u oculto | Error | Error |
-| `page`, `rows`/`limit`, 100 por defecto y máximo 1000, respuesta `et.List` | Sí | Sí |
+| `page`, `rows` (por defecto y máximo `QUERY_MAX_LIMIT`, 100; jdb ya no acepta `limit`), respuesta `et.List` | Sí | Sí |
 | Tercer argumento | `rollups ...*Rollup` | `wheres ...*Where`: condiciones fijas del llamador que se aplican con `AND` |
 | `join`, `left_join`, … | Se leen y se ignoran | No se leen |
 | Valores | Literales en el SQL con `'` duplicada | Literales con `'` duplicada; solo texto, número o booleano |
@@ -609,7 +609,7 @@ items, err := inbox.GetInboxesByClientId("c1", "app", "pending", 1, 20)
 - Con `DEBUG=true` el SQL se imprime completo, con los valores (pueden ser datos personales).
 - `Ql.Join("nombre", …)` con un string que no está en la consulta se ignora; pasa el `*Model`. El valor del lado derecho del join y de `Having` se trata como literal, no como campo.
 - `RunQuery` descarta en silencio una llave de `wheres` que no es campo del modelo (un error de tipeo devuelve todas las filas) y no soporta `between` ni `notIn`.
-- `Ql.Query`/`Model.Query`/`ModelQuery`: `limit: 0` devuelve todas las filas (sin tope) y `page` con `limit: 0` no trae filas; `limit: 1` devuelve la primera como objeto; `limit > 1` (también el 1000 por defecto) devuelve las primeras `limit` filas como lista `{ok, count, result}`, respetando `page` y con tope de 1000 (antes devolvía vacío). `count` son las filas devueltas, no el total. `having` no funciona. El `sql` va en la respuesta solo si el modelo o la base están en debug (`model.Debug()`, `DEBUG=true`); el `debug` del cliente solo lo escribe en el log.
+- `Ql.Query`/`Model.Query`/`ModelQuery`: `limit: 0` devuelve todas las filas (sin tope) y `page` con `limit: 0` no trae filas; `limit: 1` devuelve la primera como objeto; `limit > 1` (también el 1000 que vale si se omite) devuelve las primeras `limit` filas como lista `{ok, count, result}`, respetando `page` y con tope `QUERY_MAX_LIMIT` (100 por defecto, `jdb.SetQueryLimit(n)`; antes devolvía vacío). `count` son las filas devueltas, no el total. `having` no funciona. El `sql` va en la respuesta solo si el modelo o la base están en debug (`model.Debug()`, `DEBUG=true`); el `debug` del cliente solo lo escribe en el log.
 - `ModelCommand`: deprecado (ver [Handlers HTTP](#handlers-http)); no es atómico con varios modelos.
 - Asignación masiva: un insert acepta del cliente `created_at`, `idx`, `jdbid`, `_status` y demás campos de sistema (jdb solo los rellena si vienen vacíos). Si el dato viene de una petición, filtra esos campos antes de `Insert`/`Bulk`/`Upsert`.
 - `DefineCalc`/`DefineCalcTx` no se ejecutan en ninguna consulta (ver [Definición de columnas](#definición-de-columnas-define)).

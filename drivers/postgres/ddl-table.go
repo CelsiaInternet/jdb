@@ -8,7 +8,8 @@ import (
 )
 
 /**
-* typeData
+* typeData: Tipo de columna Postgres para un jdb.TypeData (VARCHAR(250), TEXT, BIGINT, JSONB, TIMESTAMP…);
+* VARCHAR(250) si no lo conoce. TypeDataFullText es TEXT.
 * @param tp jdb.TypeData
 * @return interface{}
 **/
@@ -68,7 +69,8 @@ func (s *Params) typeData(tp jdb.TypeData) interface{} {
 }
 
 /**
-* defaultValue
+* defaultValue: Valor DEFAULT de la columna segun su tipo: 0 en numeros, NOW() en fechas, false, '{}', '[]', un
+* punto GeoJSON, el estado activo o '' en el resto, ya como literal SQL.
 * @param tp jdb.TypeData
 * @return interface{}
 **/
@@ -123,7 +125,7 @@ func (s *Params) defaultValue(tp jdb.TypeData) interface{} {
 }
 
 /**
-* tableName: Tabla del modelo como "schema"."tabla", entre comillas y en minusculas (quoteTable).
+* tableName: Tabla del modelo como "schema"."tabla" entre comillas dobles, con las letras A-Z en minusculas (quoteTable).
 * @param model *jdb.Model
 * @return string
 **/
@@ -132,7 +134,7 @@ func tableName(model *jdb.Model) string {
 }
 
 /**
-* existTable
+* existTable: Indica si la tabla existe en information_schema.tables (schema y tabla comparados sin mayusculas).
 * @param schema, name string
 * @return bool, error
 **/
@@ -156,7 +158,7 @@ func (s *Params) existTable(schema, name string) (bool, error) {
 }
 
 /**
-* ddlTable
+* ddlTable: CREATE TABLE IF NOT EXISTS con las columnas reales (TpColumn) del modelo, su tipo y su DEFAULT.
 * @param model *jdb.Model
 * @return string
 **/
@@ -185,7 +187,8 @@ func (s *Params) ddlTableRename(model *jdb.Model, newName string) string {
 }
 
 /**
-* ddlTableInsertTo
+* ddlTableInsertTo: INSERT INTO <tabla del modelo> (columnas) SELECT columnas FROM <tableOrigin>, con las columnas
+* reales del modelo; tableOrigin se escribe tal cual (ya debe venir escapada).
 * @param model *jdb.Model, tableOrigin string
 * @return string
 **/
@@ -202,7 +205,7 @@ func (s *Params) ddlTableInsertTo(model *jdb.Model, tableOrigin string) string {
 }
 
 /**
-* ddlTableDrop
+* ddlTableDrop: DROP TABLE IF EXISTS … CASCADE; table se escribe tal cual (ya debe venir escapada).
 * @param table string
 * @return string
 **/
@@ -213,7 +216,7 @@ func (s *Params) ddlTableDrop(table string) string {
 }
 
 /**
-* ddlTableEmpty
+* ddlTableEmpty: TRUNCATE TABLE … CASCADE; table se escribe tal cual (ya debe venir escapada).
 * @param table string
 * @return string
 **/

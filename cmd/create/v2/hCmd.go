@@ -6,8 +6,8 @@ import (
 )
 
 /**
-* MakeCmd: Genera cmd/<name> (Dockerfile y main.go).
-* @param packageName, name string
+* MakeCmd: Genera cmd/<name> (Dockerfile y main.go) sin sobrescribir archivos existentes.
+* @param packageName string, name string
 * @return error
 **/
 func MakeCmd(packageName, name string) error {
@@ -30,7 +30,7 @@ func MakeCmd(packageName, name string) error {
 }
 
 /**
-* DeleteCmd: Borra lo que genera makeMicroservice para name.
+* DeleteCmd: Borra cmd, deployments, internal/services, internal/models, pkg, scripts y www generados para name.
 * @param name string
 * @return error
 **/

@@ -6,6 +6,12 @@ import (
 	"github.com/celsiainternet/elvis/et"
 )
 
+/**
+* updated: Por cada fila actual corre los Before* del modelo y del comando, ejecuta el update y luego los After* con la fila devuelta.
+* Exige una sola fila de datos (MSG_MANY_UPDATE_DATA); si el driver no devuelve filas termina sin error.
+* @param current et.Items
+* @return error
+**/
 func (s *Command) updated(current et.Items) error {
 	if err := s.prepare(); err != nil {
 		return err

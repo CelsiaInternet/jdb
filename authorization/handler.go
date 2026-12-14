@@ -7,7 +7,7 @@ import (
 )
 
 /**
-* Author: Checks whether a profile is authorized to access a given method and path within a project.
+* Author: Indica si el perfil tiene permiso sobre method y path en el proyecto; error si authorization no se cargó.
 * @param projectId string, profileId string, method string, path string
 * @return bool, error
 **/
@@ -20,7 +20,7 @@ func Author(projectId, profileId, method, path string) (bool, error) {
 }
 
 /**
-* RemoveAuthor: Removes the authorization of a profile to access a given method and path within a project.
+* RemoveAuthor: Quita el permiso del perfil sobre method y path en el proyecto; error si authorization no se cargó.
 * @param projectId string, profileId string, method string, path string
 * @return error
 **/
@@ -33,7 +33,7 @@ func RemoveAuthor(projectId, profileId, method, path string) error {
 }
 
 /**
-* SetAuthor: Grants a profile authorization to access a given method and path within a project.
+* SetAuthor: Da permiso al perfil sobre method y path en el proyecto; error si authorization no se cargó.
 * @param projectId string, profileId string, method string, path string
 * @return error
 **/
@@ -46,7 +46,7 @@ func SetAuthor(projectId, profileId, method, path string) error {
 }
 
 /**
-* SetPath: Registers a method and path as a known authorization endpoint.
+* SetPath: Registra method y path como ruta conocida; error si authorization no se cargó.
 * @param method string, path string
 * @return error
 **/
@@ -59,7 +59,7 @@ func SetPath(method, path string) error {
 }
 
 /**
-* RemovePath: Removes a method and path from the known authorization endpoints.
+* RemovePath: Borra todos los permisos de method y path; error si authorization no se cargó.
 * @param method string, path string
 * @return error
 **/
@@ -72,7 +72,7 @@ func RemovePath(method, path string) error {
 }
 
 /**
-* Query: Executes an authorization query and returns the result.
+* Query: Ejecuta una consulta JSON (Ql.Query) sobre las autorizaciones; error si authorization no se cargó.
 * @param query et.Json
 * @return et.Json, error
 **/
@@ -85,7 +85,8 @@ func Query(query et.Json) (et.Json, error) {
 }
 
 /**
-* InitEvent: Initializes the authorization event listeners.
+* InitEvent: Suscribe los eventos del API Gateway que dan o quitan permisos a los perfiles por defecto; error si authorization no se cargó.
+* @param projectId string, profiles []string
 * @return error
 **/
 func InitEvent(projectId string, profiles []string) error {

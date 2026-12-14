@@ -18,6 +18,10 @@ const (
 	Upsert
 )
 
+/**
+* Str: Nombre del comando ("insert", "update", "delete", "upsert" o "No command").
+* @return string
+**/
 func (s TypeCommand) Str() string {
 	switch s {
 	case Insert:
@@ -66,7 +70,8 @@ type Command struct {
 }
 
 /**
-* NewCommand
+* NewCommand: Crea un comando sobre el modelo (alias A) con los datos dados y registra los triggers por defecto
+* (indice, llave de sistema, fechas) en before insert/update/delete.
 * @param model *Model, data []et.Json, command TypeCommand
 * @return *Command
 **/
@@ -103,6 +108,10 @@ func NewCommand(model *Model, data []et.Json, command TypeCommand) *Command {
 	return result
 }
 
+/**
+* beginTx: Devuelve la transaccion del comando; si no tiene, abre una nueva y la guarda.
+* @return *Tx, error
+**/
 func (s *Command) beginTx() (*Tx, error) {
 	if s.tx != nil {
 		return s.tx, nil
@@ -114,7 +123,7 @@ func (s *Command) beginTx() (*Tx, error) {
 }
 
 /**
-* serialize
+* serialize: Serializa el comando a JSON.
 * @return []byte, error
 **/
 func (s *Command) serialize() ([]byte, error) {
@@ -127,7 +136,7 @@ func (s *Command) serialize() ([]byte, error) {
 }
 
 /**
-* Describe
+* Describe: Describe el comando en JSON, con el tipo de comando y los wheres; vacio si falla la serializacion.
 * @return et.Json
 **/
 func (s *Command) Describe() et.Json {
@@ -149,7 +158,7 @@ func (s *Command) Describe() et.Json {
 }
 
 /**
-* setDebug
+* setDebug: Activa o desactiva el modo debug del comando.
 * @param debug bool
 * @return *Command
 **/
@@ -159,8 +168,7 @@ func (s *Command) setDebug(debug bool) *Command {
 }
 
 /**
-* Debug
-* @param v bool
+* Debug: Activa el modo debug del comando (registra la descripcion y el SQL).
 * @return *Command
 **/
 func (s *Command) Debug() *Command {
@@ -169,7 +177,7 @@ func (s *Command) Debug() *Command {
 }
 
 /**
-* getModel
+* getModel: Devuelve el modelo principal del comando (from 0).
 * @return *Model
 **/
 func (s *Command) getModel() *Model {
@@ -177,7 +185,7 @@ func (s *Command) getModel() *Model {
 }
 
 /**
-* getFrom
+* GetFrom: Devuelve el from principal (modelo + alias) del comando.
 * @return *QlFrom
 **/
 func (s *Command) GetFrom() *QlFrom {
@@ -185,7 +193,7 @@ func (s *Command) GetFrom() *QlFrom {
 }
 
 /**
-* getField
+* getField: Resuelve un nombre a campo en los froms del comando; nil si no existe.
 * @param name string
 * @return *Field
 **/
@@ -194,8 +202,9 @@ func (s *Command) getField(name string) *Field {
 }
 
 /**
-* getReturns
-* @return []*Field
+* Returns: Agrega campos al RETURNING del comando (string, Column o Field); los nombres que no resuelven se ignoran.
+* @param fields ...interface{}
+* @return *Command
 **/
 func (s *Command) Returns(fields ...interface{}) *Command {
 	model := s.getModel()
@@ -231,7 +240,7 @@ func (s *Command) Returns(fields ...interface{}) *Command {
 }
 
 /**
-* prepare
+* prepare: Valida que el comando tenga modelo (MSG_MODEL_REQUIRED) y, en debug, registra su descripcion.
 * @return error
 **/
 func (s *Command) prepare() error {
@@ -248,9 +257,10 @@ func (s *Command) prepare() error {
 }
 
 /**
-* getCurrent
+* getCurrent: Lee las filas actuales que tocara el comando: por la llave primaria de data (upsert) o por sus wheres
+* (update/delete); sin wheres ni data devuelve error. Devuelve tambien el QlWhere usado.
 * @param data et.Json
-* @return et.Items, error
+* @return et.Items, *QlWhere, error
 **/
 func (s *Command) getCurrent(data et.Json) (et.Items, *QlWhere, error) {
 	model := s.getModel()
@@ -292,7 +302,7 @@ func (s *Command) getCurrent(data et.Json) (et.Items, *QlWhere, error) {
 }
 
 /**
-* Tx
+* Tx: Devuelve la transaccion del comando (nil si no se ha ejecutado con una).
 * @return *Tx
 **/
 func (s *Command) Tx() *Tx {
@@ -300,7 +310,8 @@ func (s *Command) Tx() *Tx {
 }
 
 /**
-* ExecTx
+* ExecTx: Ejecuta el comando con sus hooks; con tx nil abre una propia y la confirma o revierte segun el error.
+* Update/Delete leen antes las filas actuales. Devuelve las filas resultantes (MSG_NOT_COMMAND si el tipo no es valido).
 * @param tx *Tx
 * @return et.Items, error
 **/
@@ -315,7 +326,7 @@ func (s *Command) ExecTx(tx *Tx) (result et.Items, err error) {
 		// Update y Delete, que antes quedaban en un err sombreado y se confirmaba igual) y un
 		// fallo del commit llega a quien llama
 		defer tx.finish(&err)
-	} else if s.tx == nil && tx != nil {
+	} else if s.tx == nil {
 		s.tx = tx
 	}
 
@@ -358,7 +369,7 @@ func (s *Command) ExecTx(tx *Tx) (result et.Items, err error) {
 }
 
 /**
-* OneTx
+* OneTx: Ejecuta el comando con ExecTx y devuelve la primera fila del resultado.
 * @param tx *Tx
 * @return et.Item, error
 **/
@@ -372,7 +383,7 @@ func (s *Command) OneTx(tx *Tx) (et.Item, error) {
 }
 
 /**
-* Exec
+* Exec: Ejecuta el comando en una transaccion propia (ExecTx(nil)).
 * @return et.Items, error
 **/
 func (s *Command) Exec() (et.Items, error) {
@@ -380,7 +391,7 @@ func (s *Command) Exec() (et.Items, error) {
 }
 
 /**
-* One
+* One: Ejecuta el comando en una transaccion propia y devuelve la primera fila.
 * @return et.Item, error
 **/
 func (s *Command) One() (et.Item, error) {

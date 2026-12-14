@@ -25,6 +25,10 @@ const (
 	TpXId
 )
 
+/**
+* Str: Nombre del tipo de id ("uuid", "ulid", "xid"; "id" para los demas).
+* @return string
+**/
 func (s TypeId) Str() string {
 	switch s {
 	case TpUUId:
@@ -100,7 +104,8 @@ type Model struct {
 }
 
 /**
-* NewTable
+* NewTable: Modelo para una tabla "schema.tabla" (crea el schema si falta); si ya existe con ese nombre lo devuelve, y sin punto
+* devuelve nil. Avisa si el nombre no es un identificador simple.
 * @param db *DB, table string
 * @return *Model
 **/
@@ -164,7 +169,8 @@ func NewTable(db *DB, table string) *Model {
 }
 
 /**
-* NewModel
+* NewModel: Modelo name del schema con version; si ya hay uno con ese nombre en la BD lo devuelve. Avisa si el nombre no es un
+* identificador simple. No toca la BD hasta Init.
 * @param schema *Schema, name string, version int
 * @return *Model
 **/
@@ -220,7 +226,7 @@ func NewModel(schema *Schema, name string, version int) *Model {
 }
 
 /**
-* GetModel
+* GetModel: Modelo registrado en la BD con ese nombre; nil si no existe.
 * @param name string
 * @return *Model
 **/
@@ -234,7 +240,7 @@ func (s *Model) GetModel(name string) *Model {
 }
 
 /**
-* Serialize
+* serialize: Definicion del modelo en JSON.
 * @return []byte, error
 **/
 func (s *Model) serialize() ([]byte, error) {
@@ -247,7 +253,8 @@ func (s *Model) serialize() ([]byte, error) {
 }
 
 /**
-* Describe
+* Describe: Definicion del modelo en JSON con columnas, rollups, llaves, indices, relaciones, campos de sistema y search_fields;
+* vacio si falla la serializacion.
 * @return et.Json
 **/
 func (s *Model) Describe() et.Json {
@@ -293,7 +300,8 @@ func (s *Model) Describe() et.Json {
 }
 
 /**
-* Init
+* Init: Una sola vez: mueve source, llave de sistema e indice al final, arranca el emisor de eventos, crea o carga la tabla
+* (LoadModel) y guarda o lee la definicion en core. Los errores llevan el nombre schema.tabla.
 * @return error
 **/
 func (s *Model) Init() error {
@@ -353,6 +361,12 @@ func (s *Model) Init() error {
 	return nil
 }
 
+/**
+* load: Completa el modelo con la definicion guardada: agrega las columnas y rollups guardados que el codigo ya no define.
+* No restaura SearchFields (mandan los de DefineSearch).
+* @param current et.Item
+* @return error
+**/
 func (s *Model) load(current et.Item) error {
 	var ref Model
 	define, err := current.Byte("definition")
@@ -392,7 +406,7 @@ func (s *Model) load(current et.Item) error {
 }
 
 /**
-* Save
+* Save: Guarda la definicion del modelo en core (upsertModel); nil sin hacer nada si el modelo es nil.
 * @return error
 **/
 func (s *Model) Save() error {
@@ -414,7 +428,7 @@ func (s *Model) Save() error {
 }
 
 /**
-* Drop
+* Drop: Elimina la tabla del modelo y, antes, las de los modelos que se relacionan con el (RelationsTo); sin BD no hace nada.
 **/
 func (s *Model) Drop() {
 	if s.Db == nil {
@@ -432,7 +446,7 @@ func (s *Model) Drop() {
 }
 
 /**
-* Empty
+* Empty: Vacia la tabla del modelo y, antes, las de los modelos que se relacionan con el (RelationsTo); sin BD no hace nada.
 **/
 func (s *Model) Empty() {
 	if s.Db == nil {
@@ -450,7 +464,7 @@ func (s *Model) Empty() {
 }
 
 /**
-* CheckRequired
+* CheckRequired: Valida que data traiga los campos requeridos; si falta uno (o es nil) devuelve MSG_REQUIRED_FIELD_REQUIRED.
 * @param data et.Json
 * @return error
 **/
@@ -467,7 +481,7 @@ func (s *Model) CheckRequired(data et.Json) error {
 }
 
 /**
-* GetId
+* GetId: Devuelve id tal cual, salvo que sea "", "*" o "new": entonces genera un UUID.
 * @param id string
 * @return string
 **/
@@ -479,7 +493,7 @@ func (s *Model) GetId(id string) string {
 }
 
 /**
-* GenId
+* GenId: UUID nuevo.
 * @return string
 **/
 func (s *Model) GenId() string {
@@ -487,7 +501,7 @@ func (s *Model) GenId() string {
 }
 
 /**
-* sourceIdx
+* sourceIdx: Posicion de la columna source; -1 si no hay.
 * @return int
 **/
 func (s *Model) sourceIdx() int {
@@ -499,7 +513,7 @@ func (s *Model) sourceIdx() int {
 }
 
 /**
-* primaryKeyIndex
+* primaryKeyIndex: Mayor posicion entre las columnas de la llave primaria; -1 si no hay.
 * @return int
 **/
 func (s *Model) primaryKeyIndex() int {
@@ -514,7 +528,7 @@ func (s *Model) primaryKeyIndex() int {
 }
 
 /**
-* statusIndex
+* statusIndex: Posicion de la columna de estado; -1 si no hay.
 * @return int
 **/
 func (s *Model) statusIndex() int {
@@ -526,7 +540,7 @@ func (s *Model) statusIndex() int {
 }
 
 /**
-* projectIndex
+* projectIndex: Posicion de la columna de proyecto; -1 si no hay.
 * @return int
 **/
 func (s *Model) projectIndex() int {
@@ -538,7 +552,7 @@ func (s *Model) projectIndex() int {
 }
 
 /**
-* Debug
+* Debug: Activa el modo debug del modelo.
 * @return *Model
 **/
 func (s *Model) Debug() *Model {
@@ -559,7 +573,7 @@ func (s *Model) GetColumns() []*Column {
 }
 
 /**
-* setColumns: Reemplaza las columnas por una lista nueva (nunca cambia la anterior, que pueden estar recorriendo).
+* setColumns: Reemplaza las columnas por la lista que devuelve change sobre una copia (nunca cambia la que pueden estar recorriendo).
 * @param change func(columns []*Column) []*Column
 **/
 func (s *Model) setColumns(change func(columns []*Column) []*Column) {
@@ -570,7 +584,7 @@ func (s *Model) setColumns(change func(columns []*Column) []*Column) {
 }
 
 /**
-* addColumn
+* addColumn: Agrega la columna al final si no hay otra con el mismo nombre (sin importar mayusculas).
 * @param column *Column
 **/
 func (s *Model) addColumn(column *Column) {
@@ -585,7 +599,7 @@ func (s *Model) addColumn(column *Column) {
 }
 
 /**
-* addColumnIdx
+* addColumnToIdx: Inserta la columna en la posicion idx; con idx -1 no hace nada.
 * @param column *Column, idx int
 **/
 func (s *Model) addColumnToIdx(column *Column, idx int) {
@@ -599,7 +613,7 @@ func (s *Model) addColumnToIdx(column *Column, idx int) {
 }
 
 /**
-* moveColumnToEnd
+* moveColumnToEnd: Quita la columna de la posicion idx y la agrega al final.
 * @param column *Column, idx int
 **/
 func (s *Model) moveColumnToEnd(column *Column, idx int) {
@@ -611,9 +625,9 @@ func (s *Model) moveColumnToEnd(column *Column, idx int) {
 
 /**
 * RemoveColumn: Quita una columna virtual (atributo, rollup o calculada) y su rollup; las columnas fisicas no se quitan.
-* Sirve para las definiciones que se cargan de datos y se borran o renombran con el servicio arriba.
+* Devuelve true si la quito.
 * @param name string
-* @return bool, si la quito
+* @return bool
 **/
 func (s *Model) RemoveColumn(name string) bool {
 	s.mu.Lock()
@@ -635,7 +649,7 @@ func (s *Model) RemoveColumn(name string) bool {
 }
 
 /**
-* GetRollups: Los rollups del modelo (copia), para pasarlos a una consulta con AddRollups o RunQuery.
+* GetRollups: Copia de los rollups del modelo ordenados por nombre, para pasarlos a AddRollups o RunQuery.
 * @return []*Rollup
 **/
 func (s *Model) GetRollups() []*Rollup {
@@ -652,7 +666,7 @@ func (s *Model) GetRollups() []*Rollup {
 }
 
 /**
-* getRollup
+* getRollup: Rollup con ese nombre y si existe.
 * @param name string
 * @return *Rollup, bool
 **/
@@ -665,7 +679,7 @@ func (s *Model) getRollup(name string) (*Rollup, bool) {
 }
 
 /**
-* getColumn
+* getColumn: Columna con ese nombre exacto; nil si no existe.
 * @param name string
 * @return *Column
 **/
@@ -680,7 +694,8 @@ func (s *Model) getColumn(name string) *Column {
 }
 
 /**
-* GetField
+* getField: Campo de una columna por nombre; acepta "campo:alias" y devuelve nil si el alias no es valido (ValidAlias). Con
+* isCreate, un nombre desconocido se crea como atributo de texto si hay source y el modelo no es Integrity.
 * @param name string, isCreate bool
 * @return *Field
 **/
@@ -728,7 +743,7 @@ func (s *Model) getField(name string, isCreate bool) *Field {
 }
 
 /**
-* GetField
+* GetField: Campo de una columna declarada (acepta "campo:alias"); nil si no existe. No crea atributos.
 * @param name string
 * @return *Field
 **/
@@ -737,7 +752,7 @@ func (s *Model) GetField(name string) *Field {
 }
 
 /**
-* GetFieldOrAtribute: Devuelve el campo; si no existe y el modelo tiene source y no es Integrity, lo resuelve como atributo dinámico.
+* GetFieldOrAtribute: Campo por nombre; si no existe y el modelo tiene source y no es Integrity, lo crea como atributo dinamico de texto.
 * @param name string
 * @return *Field
 **/
@@ -746,7 +761,8 @@ func (s *Model) GetFieldOrAtribute(name string) *Field {
 }
 
 /**
-* Counted
+* CountedTx: Total de filas del modelo, dentro de tx (nil abre una propia).
+* @param tx *Tx
 * @return int, error
 **/
 func (s *Model) CountedTx(tx *Tx) (int, error) {
@@ -760,7 +776,7 @@ func (s *Model) CountedTx(tx *Tx) (int, error) {
 }
 
 /**
-* Counted
+* Counted: Total de filas del modelo.
 * @return int, error
 **/
 func (s *Model) Counted() (int, error) {
@@ -768,8 +784,8 @@ func (s *Model) Counted() (int, error) {
 }
 
 /**
-* QueryTx
-* @param tx *Tx, params et.Json
+* QueryTx: Ejecuta una consulta JSON (formato de Ql.Query: where, select, order_by, page, limit…) sobre el modelo dentro de tx.
+* @param tx *Tx, query et.Json
 * @return et.Json, error
 **/
 func (s *Model) QueryTx(tx *Tx, query et.Json) (et.Json, error) {
@@ -778,7 +794,7 @@ func (s *Model) QueryTx(tx *Tx, query et.Json) (et.Json, error) {
 }
 
 /**
-* Query
+* Query: Ejecuta una consulta JSON (formato de Ql.Query) sobre el modelo.
 * @param params et.Json
 * @return et.Json, error
 **/

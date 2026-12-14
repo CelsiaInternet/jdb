@@ -15,7 +15,8 @@ import (
 )
 
 /**
-* jsonPathKeys: literal de ruta JSON '$."a"."b"' para las llaves de un campo con Path (ya validadas por jdb).
+* jsonPathKeys: Devuelve el literal de ruta JSON '$."a"."b"' de las llaves de un campo con Path; quita las `"`
+* y duplica las `'` de cada llave.
 * @param keys []string
 * @return string
 **/
@@ -30,7 +31,7 @@ func jsonPathKeys(keys []string) string {
 }
 
 /**
-* quoteIdent: identificador entre comillas dobles (SQLite reserva palabras como index u order).
+* quoteIdent: Devuelve el identificador entre comillas dobles, duplicando las internas (SQLite reserva palabras como index u order).
 * @param name string
 * @return string
 **/
@@ -39,7 +40,7 @@ func quoteIdent(name string) string {
 }
 
 /**
-* jsonPath: literal de ruta JSON '$."key"' para una clave de primer nivel.
+* jsonPath: Devuelve el literal de ruta JSON '$."key"' de una clave de primer nivel; quita las `"` y duplica las `'`.
 * @param key string
 * @return string
 **/
@@ -50,8 +51,8 @@ func jsonPath(key string) string {
 }
 
 /**
-* quote: renderiza un valor Go como literal SQLite (o, para los jdb.Value de tipo
-* Field/Agregation/Calc, como expresión SQL cruda).
+* quote: Renderiza un valor Go como literal SQLite (texto con `'` duplicadas, bool como 1/0, bytes como X'..', JSON como texto);
+* las agregaciones y los jdb.Value de tipo Field/Agregation/Calc salen como expresión SQL cruda.
 * @param val interface{}
 * @return any
 **/
@@ -133,6 +134,12 @@ func quoteOther(val interface{}) any {
 	return quote(string(bt))
 }
 
+/**
+* quoteValue: Renderiza un jdb.Value: un Field como columna, una Agregation como expresión, un Calc como SQL crudo
+* (sin escapar) y cualquier otro como literal con quote.
+* @param v jdb.Value
+* @return any
+**/
 func quoteValue(v jdb.Value) any {
 	switch v.Type {
 	case jdb.ValueTypeField:
@@ -161,7 +168,7 @@ func quoteValue(v jdb.Value) any {
 }
 
 /**
-* argValue: valor que se pasa como argumento ligado; los mapas y slices viajan como texto JSON.
+* argValue: Devuelve el valor que se pasa como argumento ligado: los escalares tal cual y el resto como texto JSON (nil si falla).
 * @param val interface{}
 * @return any
 **/
@@ -183,7 +190,7 @@ func argValue(val interface{}) any {
 }
 
 /**
-* jsonArg: valor codificado como JSON, para ligarlo dentro de json(?N) y conservar su tipo.
+* jsonArg: Codifica el valor como JSON (fechas en RFC3339Nano) para ligarlo dentro de json(?N) y conservar su tipo; "null" si falla.
 * @param val interface{}
 * @return string
 **/

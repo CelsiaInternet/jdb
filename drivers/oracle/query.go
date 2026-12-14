@@ -12,7 +12,7 @@ import (
 )
 
 /**
-* Exists
+* Exists: Ejecuta `SELECT CASE WHEN EXISTS (SELECT 1 FROM ... WHERE ...) THEN 1 ELSE 0 END FROM DUAL` y dice si hay filas.
 * @param ql *jdb.Ql
 * @return bool, error
 **/
@@ -41,7 +41,7 @@ func (s *Params) Exists(ql *jdb.Ql) (bool, error) {
 }
 
 /**
-* Count
+* Count: Ejecuta `SELECT COUNT(*)` con el from, los joins y el where de la consulta.
 * @param ql *jdb.Ql
 * @return int, error
 **/
@@ -69,7 +69,7 @@ func (s *Params) Count(ql *jdb.Ql) (int, error) {
 }
 
 /**
-* toInt
+* toInt: Convierte a int un valor numérico, bool (1/0) o texto devuelto por go-ora; 0 si no se puede.
 * @param val interface{}
 * @return int
 **/
@@ -94,7 +94,8 @@ func toInt(val interface{}) int {
 }
 
 /**
-* sqlSelect
+* sqlSelect: Cláusula SELECT: columnas sueltas (jdb.Select) o un objeto JSON por fila (sqlAtributes).
+* Sin select explícito usa ql.DefaultFields (sin las ocultas). "" si no hay from.
 * @param ql *jdb.Ql
 * @return string
 **/
@@ -127,8 +128,8 @@ func (s *Params) sqlSelect(ql *jdb.Ql) string {
 }
 
 /**
-* asField: los atributos se leen con JSON_VALUE tipado (JSON_QUERY para objetos); los booleanos
-* quedan como 1/0, igual que las columnas NUMBER(1).
+* asField: SQL de un campo: columna `alias."col"`, ruta JSON con JSON_VALUE (texto) o atributo del source con JSON_VALUE tipado
+* y NVL al default (JSON_QUERY para objetos; booleanos como 1/0, igual que NUMBER(1)). "" si no aplica.
 * @param field jdb.Field
 * @return string
 **/
@@ -166,7 +167,7 @@ func asField(field jdb.Field) string {
 }
 
 /**
-* aliasAsField
+* aliasAsField: asField seguido de `AS "alias"` cuando el alias difiere del nombre.
 * @param field jdb.Field
 * @return string
 **/
@@ -184,8 +185,8 @@ func aliasAsField(field jdb.Field) string {
 }
 
 /**
-* jsonExpr: adapta una expresión SQL para meterla en JSON_OBJECT conservando el tipo JSON:
-* los booleanos (NUMBER(1)) salen como true/false y las columnas JSON como objeto, no como texto.
+* jsonExpr: Adapta una expresión para JSON_OBJECT conservando el tipo JSON: booleanos (NUMBER(1)) como true/false
+* y columnas JSON con FORMAT JSON (objeto, no texto).
 * @param expr string, typeData jdb.TypeData
 * @return string
 **/
@@ -201,8 +202,8 @@ func jsonExpr(expr string, typeData jdb.TypeData) string {
 }
 
 /**
-* jsonBuild: objeto JSON con los pares; si hay source se combina con JSON_MERGEPATCH (19c no tiene
-* JSON_TRANSFORM). El source va como parche para que una clave nula de las columnas no se pierda.
+* jsonBuild: JSON_OBJECT con los pares ('{}' sin pares); si hay source se combina con JSON_MERGEPATCH(objeto, source)
+* (19c no tiene JSON_TRANSFORM), así que las claves del source pisan a las de las columnas.
 * @param source string, pairs []string
 * @return string
 **/
@@ -220,7 +221,7 @@ func jsonBuild(source string, pairs []string) string {
 }
 
 /**
-* jsonPair: par 'key' VALUE expr para JSON_OBJECT.
+* jsonPair: Par `'key' VALUE expr` para JSON_OBJECT; la clave se escapa con quote.
 * @param key string, expr string
 * @return string
 **/
@@ -229,7 +230,8 @@ func jsonPair(key, expr string) string {
 }
 
 /**
-* agregationValue
+* agregationValue: Argumento de una agregación: un campo con asField, un string como SQL crudo (no le pases datos del usuario)
+* y lo demás como literal.
 * @param val interface{}
 * @return string
 **/
@@ -247,7 +249,7 @@ func agregationValue(val interface{}) string {
 }
 
 /**
-* agregationName
+* agregationName: Nombre SQL de la agregación o extracción (SUM, COUNT, YEAR, …); "" si no se conoce.
 * @param agg *jdb.Agregation
 * @return string
 **/
@@ -281,7 +283,7 @@ func agregationName(agg *jdb.Agregation) string {
 }
 
 /**
-* asAgregation
+* asAgregation: SQL de la agregación (SUM(x), COUNT(x), …) o de la extracción (EXTRACT(YEAR FROM x), …).
 * @param agg *jdb.Agregation
 * @return string
 **/
@@ -316,7 +318,7 @@ func asAgregation(agg *jdb.Agregation) string {
 }
 
 /**
-* aliasAsAgregation
+* aliasAsAgregation: asAgregation seguido de `AS "alias"` si la agregación tiene alias.
 * @param agg *jdb.Agregation
 * @return string
 **/
@@ -330,7 +332,7 @@ func aliasAsAgregation(agg *jdb.Agregation) string {
 }
 
 /**
-* sqlColumns
+* sqlColumns: Lista de columnas y agregaciones con sus alias, separadas por coma; "*" si no hay selects.
 * @param selects []interface{}
 * @return string
 **/
@@ -357,7 +359,8 @@ func (s *Params) sqlColumns(selects []interface{}) string {
 }
 
 /**
-* sqlAtributes: proyección "source" (un solo objeto JSON por fila, en la columna result).
+* sqlAtributes: Proyección source: un solo objeto JSON por fila en la columna "result", con los campos y agregaciones
+* combinados con el source (jsonBuild).
 * @param selects []interface{}
 * @return string
 **/
@@ -413,7 +416,7 @@ func (s *Params) sqlAtributes(selects []interface{}) string {
 }
 
 /**
-* sqlFrom
+* sqlFrom: Cláusula FROM con la primera tabla y su alias; "" si no hay from.
 * @param froms *jdb.QlFroms
 * @return string
 **/
@@ -426,7 +429,7 @@ func (s *Params) sqlFrom(froms *jdb.QlFroms) string {
 }
 
 /**
-* tableAs
+* tableAs: Tabla seguida de su alias, sin AS (Oracle no lo admite en el alias de tabla).
 * @param from *jdb.QlFrom
 * @return string
 **/
@@ -440,7 +443,7 @@ func (s *Params) tableAs(from *jdb.QlFrom) string {
 }
 
 /**
-* sqlJoin
+* sqlJoin: Cláusulas INNER/LEFT/RIGHT/FULL JOIN ... ON; omite los joins sin condición.
 * @param joins []*jdb.QlJoin
 * @return string
 **/
@@ -469,7 +472,7 @@ func (s *Params) sqlJoin(joins []*jdb.QlJoin) string {
 }
 
 /**
-* sqlWhere
+* sqlWhere: Cláusula WHERE con las condiciones; "" si no hay.
 * @param where *jdb.QlWhere
 * @return string
 **/
@@ -482,7 +485,7 @@ func (s *Params) sqlWhere(where *jdb.QlWhere) string {
 }
 
 /**
-* whereConditions
+* whereConditions: Condiciones unidas con su conector (AND/OR), sin paréntesis.
 * @param where *jdb.QlWhere
 * @return string
 **/
@@ -497,7 +500,7 @@ func whereConditions(where *jdb.QlWhere) string {
 }
 
 /**
-* whereCondition
+* whereCondition: SQL de una condición; en Like y Search el campo se envuelve en UPPER. Los valores van como literales, no ligados.
 * @param con *jdb.QlCondition
 * @return string
 **/
@@ -520,7 +523,7 @@ func whereCondition(con *jdb.QlCondition) string {
 }
 
 /**
-* whereBetween
+* whereBetween: ` BETWEEN a AND b` con los dos elementos del valor; "" si no son exactamente dos.
 * @param val interface{}
 * @return string
 **/
@@ -534,7 +537,7 @@ func whereBetween(val interface{}) string {
 }
 
 /**
-* arrayItems
+* arrayItems: Elementos de un slice (también dentro de un jdb.Value); nil si no es slice.
 * @param val interface{}
 * @return []interface{}
 **/
@@ -560,7 +563,7 @@ func arrayItems(val interface{}) []interface{} {
 }
 
 /**
-* whereValueTyped
+* whereValueTyped: SQL de un jdb.Value: los arreglos como lista separada por coma, lo demás con quote.
 * @param v jdb.Value
 * @return string
 **/
@@ -579,7 +582,7 @@ func whereValueTyped(v jdb.Value) string {
 }
 
 /**
-* whereValue
+* whereValue: SQL de un operando del where: campo, concat o búsqueda (concatField), columna entre comillas, lista o literal.
 * @param val interface{}
 * @return string
 **/
@@ -618,8 +621,8 @@ func whereValue(val interface{}) string {
 }
 
 /**
-* whereOperator: LIKE se compara en mayúsculas (whereCondition envuelve el campo en UPPER); Search
-* no usa Oracle Text y se resuelve como LIKE '%valor%'.
+* whereOperator: Operador y valor de la condición. LIKE compara en mayúsculas (whereCondition envuelve el campo en UPPER);
+* Search no usa Oracle Text ni índice y se resuelve como LIKE '%' || UPPER(v) || '%'. "" si el operador no se conoce.
 * @param condition *jdb.QlCondition, val interface{}
 * @return string
 **/
@@ -654,6 +657,11 @@ func whereOperator(condition *jdb.QlCondition, val interface{}) string {
 	}
 }
 
+/**
+* whereConnector: Texto del conector entre condiciones (AND u OR en una línea nueva); "" si no hay.
+* @param con jdb.Connector
+* @return string
+**/
 func whereConnector(con jdb.Connector) string {
 	switch con {
 	case jdb.And:
@@ -666,7 +674,7 @@ func whereConnector(con jdb.Connector) string {
 }
 
 /**
-* sqlGroupBy: sin alias, GROUP BY no admite "expr AS alias".
+* sqlGroupBy: Cláusula GROUP BY con los campos sin alias (GROUP BY no admite "expr AS alias"); "" si no hay.
 * @param ql *jdb.Ql
 * @return string
 **/
@@ -684,7 +692,7 @@ func (s *Params) sqlGroupBy(ql *jdb.Ql) string {
 }
 
 /**
-* sqlHaving
+* sqlHaving: Cláusula HAVING con las condiciones de ql.Havings; "" si no hay.
 * @param ql *jdb.Ql
 * @return string
 **/
@@ -702,7 +710,7 @@ func (s *Params) sqlHaving(ql *jdb.Ql) string {
 }
 
 /**
-* sqlOrderBy
+* sqlOrderBy: Cláusula ORDER BY con los campos ASC y luego los DESC; "" si no hay.
 * @param ql *jdb.Ql
 * @return string
 **/
@@ -727,7 +735,7 @@ func (s *Params) sqlOrderBy(ql *jdb.Ql) string {
 }
 
 /**
-* sqlLimit: OFFSET/FETCH de Oracle 12c+.
+* sqlLimit: Paginación de Oracle 12c+: con Sheet, `OFFSET n ROWS FETCH NEXT m ROWS ONLY`; con solo Limit, `FETCH FIRST m ROWS ONLY`.
 * @param ql *jdb.Ql
 * @return string
 **/
@@ -742,7 +750,8 @@ func (s *Params) sqlLimit(ql *jdb.Ql) string {
 }
 
 /**
-* Select
+* Select: Arma y ejecuta el SELECT completo (select, from, joins, where, group by, having, order by, límite) y normaliza
+* el resultado: columnas tipadas (normalizeColumns) o el objeto de la columna result (normalizeResult).
 * @param ql *jdb.Ql
 * @return et.Items, error
 **/
@@ -774,8 +783,8 @@ func (s *Params) Select(ql *jdb.Ql) (et.Items, error) {
 }
 
 /**
-* concatField: Campos de un jdb.Concat unidos con un espacio, en mayusculas porque Like compara
-* contra UPPER(valor). En Oracle || trata el nulo como texto vacio.
+* concatField: Campos de un jdb.Concat unidos con || ' ' || y en UPPER, porque Like compara contra UPPER(valor);
+* en Oracle || trata el nulo como texto vacío. "''" si no hay campos.
 * @param concat jdb.Concat
 * @return string
 **/

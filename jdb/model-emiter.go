@@ -11,8 +11,8 @@ import (
 )
 
 /**
-* eventEmiter
-* @param message event.Message
+* eventEmiter: Ejecuta el handler registrado con On para el canal del mensaje; si no hay, solo alerta MSG_EVENT_NOT_FOUND.
+* @param message event.EvenMessage
 **/
 func (s *Model) eventEmiter(message event.EvenMessage) {
 	if s.eventsEmiter == nil {
@@ -29,8 +29,9 @@ func (s *Model) eventEmiter(message event.EvenMessage) {
 }
 
 /**
-* On
-* @param channel string, handler EventHandler
+* On: Registra el handler de un canal de eventos del modelo; reemplaza el anterior.
+* @param channel string, handler event.Handler
+* @return *Model
 **/
 func (s *Model) On(channel string, handler event.Handler) *Model {
 	if s.eventsEmiter == nil {
@@ -43,8 +44,9 @@ func (s *Model) On(channel string, handler event.Handler) *Model {
 }
 
 /**
-* Emit
+* Emit: Envia un mensaje con data al canal de eventos del modelo. Si el canal no existe solo alerta y el envio bloquea (canal nil).
 * @param channel string, data et.Json
+* @return *Model
 **/
 func (s *Model) Emit(channel string, data et.Json) *Model {
 	if s.eventEmiterChannel == nil {

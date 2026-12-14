@@ -137,8 +137,7 @@ var CmdRpc = &cobra.Command{
 }
 
 /**
-* moduleName: Lee el modulo del go.mod del directorio actual; el generador
-* lo usa para los imports internos del proyecto.
+* moduleName: Lee el module del go.mod del directorio actual; el generador lo usa en los imports internos.
 * @return string, error
 **/
 func moduleName() (string, error) {

@@ -63,6 +63,9 @@ import (
 	serv "$1/internal/services/$2"
 )
 
+/**
+* main: Declara los flags del servicio, arranca el servidor y lo cierra al recibir SIGINT o SIGTERM.
+**/
 func main() {
 	envar.SetInt("port", 3300, "Port server", "PORT")
 	envar.SetInt("rpc", 4200, "Port rpc server", "RPC_PORT")
@@ -110,7 +113,7 @@ type Server struct {
 }
 
 /**
-* New: Arma el router HTTP del servicio con los middleware de elvis.
+* New: Crea el servidor HTTP en PORT con el router v1 y los middleware de elvis.
 * @return *Server, error
 **/
 func New() (*Server, error) {
@@ -143,7 +146,7 @@ func New() (*Server, error) {
 }
 
 /**
-* Close: Detiene el servidor HTTP y libera las conexiones del servicio.
+* Close: Detiene el servidor HTTP (espera hasta 10 s) y cierra RPC, cache y eventos.
 **/
 func (serv *Server) Close() {
 	if serv.http != nil {
@@ -176,7 +179,7 @@ func (serv *Server) StartHttpServer() {
 }
 
 /**
-* Start: Arranca el servidor HTTP y muestra el banner.
+* Start: Arranca el servidor HTTP, muestra el banner y bloquea.
 **/
 func (serv *Server) Start() {
 	go serv.StartHttpServer()
@@ -209,9 +212,7 @@ import (
 )
 
 /**
-* New: Conecta cache, eventos, RPC y base de datos, y monta el router del paquete.
-* La base se elige con DB_DRIVER (postgres por defecto); para sqlite u oracle
-* importa tambien github.com/celsiainternet/jdb/drivers/sqlite o /oracle.
+* New: Carga config, cache, eventos, RPC y la base (jdb.Load, driver segun DB_DRIVER) y monta el router del paquete.
 * @return http.Handler
 **/
 func New() http.Handler {
@@ -293,7 +294,7 @@ import (
 )
 
 /**
-* New: Conecta cache, eventos y RPC, y monta el router del paquete.
+* New: Carga config, cache, eventos y RPC, y monta el router del paquete.
 * @return http.Handler
 **/
 func New() http.Handler {
@@ -413,7 +414,7 @@ import (
 type Services struct{}
 
 /**
-* StartRpcServer: Registra los metodos de Services como RPC ($1.Services.<Metodo>).
+* StartRpcServer: Registra los metodos de Services como RPC ($1.Services.<Metodo>) y arranca el servidor RPC.
 * @return error
 **/
 func StartRpcServer() error {
@@ -584,8 +585,7 @@ import (
 var schema$2 *jdb.Schema
 
 /**
-* defineSchema$2: Registra el schema $3 (postgres lo crea si no existe;
-* sqlite y oracle lo usan como prefijo de las tablas: $3_<tabla>).
+* defineSchema$2: Registra el schema $3 una sola vez (sqlite y oracle lo usan como prefijo de las tablas: $3_<tabla>).
 * @param db *jdb.DB
 * @return error
 **/
@@ -612,9 +612,7 @@ import (
 var $2 *jdb.Model
 
 /**
-* Define$2: Define la tabla $3. DefineProjectModel agrega las columnas que
-* jdb mantiene solo (_id, project_id, _status, created_at, updated_at, _data,
-* jdbid, idx); los atributos que no son columnas se guardan en _data.
+* Define$2: Define e inicializa la tabla $3 con DefineProjectModel; los atributos que no son columnas se guardan en _data.
 * @param db *jdb.DB
 * @return error
 **/
@@ -651,9 +649,8 @@ func Get$2ById(id string) (et.Item, error) {
 }
 
 /**
-* Insert$2: Crea el registro; si id viene vacio se genera uno. Si el id ya
-* existe devuelve Ok=false con el registro actual.
-* @param projectId, id, name, description string, data et.Json
+* Insert$2: Crea el registro (genera el id si viene vacio); si el id ya existe devuelve Ok=false con el registro actual.
+* @param projectId string, id string, name string, description string, data et.Json
 * @return et.Item, error
 **/
 func Insert$2(projectId, id, name, description string, data et.Json) (et.Item, error) {
@@ -688,7 +685,7 @@ func Insert$2(projectId, id, name, description string, data et.Json) (et.Item, e
 
 /**
 * Upsert$2: Crea el registro o, si ya existe y esta activo, lo actualiza.
-* @param projectId, id, name, description string, data et.Json
+* @param projectId string, id string, name string, description string, data et.Json
 * @return et.Item, error
 **/
 func Upsert$2(projectId, id, name, description string, data et.Json) (et.Item, error) {
@@ -720,7 +717,7 @@ func Upsert$2(projectId, id, name, description string, data et.Json) (et.Item, e
 
 /**
 * State$2: Cambia el estado (_status) de un registro.
-* @param id, state string
+* @param id string, state string
 * @return et.Item, error
 **/
 func State$2(id, state string) (et.Item, error) {
@@ -759,8 +756,7 @@ func Delete$2(id string) (et.Item, error) {
 }
 
 /**
-* Query$2: Consulta en formato JSON (wheres, selects, order_by, page, rows),
-* ver jsql.md en el repo de jdb.
+* Query$2: Consulta en formato JSON (wheres, selects, order_by, page, rows), ver jsql.md en el repo de jdb.
 * @param query et.Json
 * @return et.List, error
 **/
@@ -918,7 +914,7 @@ import (
 
 /**
 * $2: Logica del caso de uso.
-* @param projectId, id string, params et.Json
+* @param projectId string, id string, params et.Json
 * @return et.Item, error
 **/
 func $2(projectId, id string, params et.Json) (et.Item, error) {

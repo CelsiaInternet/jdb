@@ -12,7 +12,7 @@ import (
 )
 
 /**
-* connectTo
+* connectTo: Abre la conexion con el DSN y comprueba que responde (Ping).
 * @param chain string
 * @return *sql.DB, error
 **/
@@ -30,8 +30,8 @@ func (s *Params) connectTo(chain string) (*sql.DB, error) {
 }
 
 /**
-* ExistDatabase
-* @param db *DB, name string
+* ExistDatabase: Indica si la base existe en pg_database (comparacion sin mayusculas).
+* @param db *sql.DB, name string
 * @return bool, error
 **/
 func (s *Params) ExistDatabase(db *sql.DB, name string) (bool, error) {
@@ -74,7 +74,7 @@ func dropDatabaseSql(name string) string {
 }
 
 /**
-* CreateDatabase
+* CreateDatabase: Crea la base si no existe.
 * @param db *sql.DB, name string
 * @return error
 **/
@@ -100,7 +100,7 @@ func (s *Params) CreateDatabase(db *sql.DB, name string) error {
 }
 
 /**
-* DropDatabase
+* DropDatabase: Borra la base si existe.
 * @param db *sql.DB, name string
 * @return error
 **/
@@ -126,7 +126,8 @@ func (s *Params) DropDatabase(db *sql.DB, name string) error {
 }
 
 /**
-* Connect
+* Connect: Se conecta a la base "postgres" para crear la base de la conexion si no existe, luego abre la conexion a
+* esa base y configura el pool (DB_MAX_OPEN_CONNS, DB_MAX_IDLE_CONNS, DB_CONN_MAX_LIFETIME, DB_CONN_MAX_IDLE_TIME).
 * @param connection jdb.ConnectParams
 * @return *sql.DB, error
 **/

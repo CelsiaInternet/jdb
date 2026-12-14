@@ -17,6 +17,9 @@ type Connection struct {
 	IsDebug  bool   `json:"is_debug"`
 }
 
+/**
+* init: Registra el driver sqlite con los parámetros por defecto tomados de las variables de entorno.
+**/
 func init() {
 	jdb.Register(jdb.SqliteDriver, newDriver, jdb.ConnectParams{
 		Id:      envar.GetStr("jdb", "DB_ID"),
@@ -33,7 +36,7 @@ func init() {
 }
 
 /**
-* Chain: DSN de modernc.org/sqlite con foreign keys, WAL y busy timeout.
+* Chain: Devuelve el DSN de modernc.org/sqlite con foreign_keys; para un archivo agrega busy_timeout y WAL.
 * @return string, error
 **/
 func (s *Connection) Chain() (string, error) {
@@ -50,7 +53,7 @@ func (s *Connection) Chain() (string, error) {
 }
 
 /**
-* ToJson
+* ToJson: Devuelve los parámetros de conexión como et.Json (database, use_core, is_debug).
 * @return et.Json
 **/
 func (s *Connection) ToJson() et.Json {
@@ -62,7 +65,7 @@ func (s *Connection) ToJson() et.Json {
 }
 
 /**
-* Load
+* Load: Carga los parámetros de conexión desde un et.Json (database, use_core, is_debug); nunca falla.
 * @param params et.Json
 * @return error
 **/
@@ -75,7 +78,7 @@ func (s *Connection) Load(params et.Json) error {
 }
 
 /**
-* Validate: la ruta puede venir vacía, Connect la completa con el nombre de la base.
+* Validate: No valida nada: la ruta puede venir vacía y Connect la completa con el nombre de la base.
 * @return error
 **/
 func (s *Connection) Validate() error {
@@ -89,6 +92,11 @@ type Params struct {
 	connection Connection
 }
 
+/**
+* newDriver: Crea el driver sqlite para la base, con la ruta de SQLITE_PATH y el debug de DEBUG.
+* @param db *jdb.DB
+* @return jdb.Driver
+**/
 func newDriver(db *jdb.DB) jdb.Driver {
 	return &Params{
 		jdb:  db,
@@ -100,14 +108,19 @@ func newDriver(db *jdb.DB) jdb.Driver {
 	}
 }
 
+/**
+* Name: Devuelve el nombre del driver.
+* @return string
+**/
 func (s *Params) Name() string {
 	return s.name
 }
 
 /**
-* LoadModel
+* LoadModel: Crea la tabla y sus índices si no existen; devuelve true si la tabla ya existía (entonces no
+* aplica cambios de definición).
 * @param model *jdb.Model
-* @return (bool, error)
+* @return bool, error
 **/
 func (s *Params) LoadModel(model *jdb.Model) (bool, error) {
 	exist, err := s.existTable(model)
@@ -132,7 +145,7 @@ func (s *Params) LoadModel(model *jdb.Model) (bool, error) {
 }
 
 /**
-* DropModel
+* DropModel: Borra la tabla del modelo (DROP TABLE IF EXISTS).
 * @param model *jdb.Model
 * @return error
 **/
@@ -141,7 +154,7 @@ func (s *Params) DropModel(model *jdb.Model) error {
 }
 
 /**
-* EmptyModel
+* EmptyModel: Borra todas las filas de la tabla del modelo.
 * @param model *jdb.Model
 * @return error
 **/
@@ -150,9 +163,8 @@ func (s *Params) EmptyModel(model *jdb.Model) error {
 }
 
 /**
-* MutateModel: recrea la tabla con la definición actual y copia las columnas que ya existían.
-* SQLite no permite ALTER de constraints, así que se crea una tabla nueva, se copia, se borra la vieja
-* y se renombra; con foreign_keys desactivado para no disparar cascadas ni reescribir referencias.
+* MutateModel: Recrea la tabla con la definición actual (tabla _new, copia de las columnas que ya existían, borra la
+* vieja y renombra) en una transacción con foreign_keys desactivado, y vuelve a crear los índices.
 * @param model *jdb.Model
 * @return error
 **/

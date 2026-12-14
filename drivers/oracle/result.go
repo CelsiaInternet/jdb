@@ -8,8 +8,8 @@ import (
 )
 
 /**
-* normalizeResult: go-ora devuelve el CLOB de la columna result como texto, y
-* jdb.RowsToItems solo desempaqueta []byte; aquí se convierte cada fila en su objeto.
+* normalizeResult: Convierte en objeto la columna result de las filas que solo traen esa columna: go-ora la devuelve como texto
+* y jdb.RowsToItems solo desempaqueta []byte.
 * @param items et.Items
 * @return et.Items
 **/
@@ -39,7 +39,7 @@ func normalizeResult(items et.Items) et.Items {
 }
 
 /**
-* selectTypes: tipo de dato de cada columna proyectada, por nombre de salida.
+* selectTypes: Tipo de dato de cada columna proyectada, por nombre de salida (alias o nombre); sin selects, las columnas del primer from.
 * @param ql *jdb.Ql
 * @return map[string]jdb.TypeData
 **/
@@ -73,8 +73,7 @@ func selectTypes(ql *jdb.Ql) map[string]jdb.TypeData {
 }
 
 /**
-* normalizeColumns: devuelve los booleanos como bool y las columnas JSON como objeto,
-* igual que llegan desde postgres.
+* normalizeColumns: Devuelve los booleanos (1/0) como bool y las columnas JSON (texto) como objeto, igual que llegan desde postgres.
 * @param items et.Items, types map[string]jdb.TypeData
 * @return et.Items
 **/

@@ -21,6 +21,10 @@ type Connection struct {
 	Version     int    `json:"version"`
 }
 
+/**
+* Chain: Valida los parámetros y arma la URL de conexión de go-ora (BuildUrl) con las opciones ssl y ssl verify.
+* @return string, error
+**/
 func (s *Connection) Chain() (string, error) {
 	if err := s.Validate(); err != nil {
 		return "", err
@@ -43,6 +47,10 @@ func (s *Connection) Chain() (string, error) {
 	return result, nil
 }
 
+/**
+* ToJson: Parámetros de conexión como et.Json (incluye la contraseña).
+* @return et.Json
+**/
 func (s *Connection) ToJson() et.Json {
 	return et.Json{
 		"host":         s.Host,
@@ -56,6 +64,11 @@ func (s *Connection) ToJson() et.Json {
 	}
 }
 
+/**
+* Load: Carga los parámetros de conexión desde un et.Json y los valida.
+* @param params et.Json
+* @return error
+**/
 func (s *Connection) Load(params et.Json) error {
 	s.Host = params.Str("host")
 	s.Port = params.Int("port")
@@ -69,6 +82,10 @@ func (s *Connection) Load(params et.Json) error {
 	return s.Validate()
 }
 
+/**
+* Validate: Exige host, port, username, password y service_name.
+* @return error
+**/
 func (s *Connection) Validate() error {
 	if s.Host == "" {
 		return errors.New("host is required")
@@ -96,6 +113,9 @@ type Params struct {
 	connection Connection
 }
 
+/**
+* init: Registra el driver oracle con los parámetros por defecto tomados de las variables de entorno (ORA_DB_*, DB_NAME, USE_CORE, DEBUG).
+**/
 func init() {
 	jdb.Register(jdb.OracleDriver, newDriver, jdb.ConnectParams{
 		Id:      envar.GetStr("jdb", "DB_ID"),
@@ -117,7 +137,7 @@ func init() {
 }
 
 /**
-* New Driver
+* newDriver: Crea el driver oracle para la base, con la versión (ORA_VERSION, 19) y la conexión tomadas de las variables de entorno.
 * @param db *jdb.DB
 * @return jdb.Driver
 **/
@@ -138,14 +158,18 @@ func newDriver(db *jdb.DB) jdb.Driver {
 	}
 }
 
+/**
+* Name: Nombre del driver.
+* @return string
+**/
 func (s *Params) Name() string {
 	return s.name
 }
 
 /**
-* LoadModel
+* LoadModel: Si la tabla no existe, la crea con sus llaves e índices. Devuelve true si ya existía.
 * @param model *jdb.Model
-* @return (bool, error)
+* @return bool, error
 **/
 func (s *Params) LoadModel(model *jdb.Model) (bool, error) {
 	exist, err := s.existTable(tableBase(model))
@@ -173,7 +197,7 @@ func (s *Params) LoadModel(model *jdb.Model) (bool, error) {
 }
 
 /**
-* DropModel
+* DropModel: Borra la tabla del modelo si existe.
 * @param model *jdb.Model
 * @return error
 **/
@@ -182,7 +206,7 @@ func (s *Params) DropModel(model *jdb.Model) error {
 }
 
 /**
-* EmptyModel: DELETE en vez de TRUNCATE, que Oracle rechaza si la tabla tiene foráneas apuntándole.
+* EmptyModel: Vacía la tabla con DELETE en vez de TRUNCATE, que Oracle rechaza si otras tablas tienen foráneas apuntándole.
 * @param model *jdb.Model
 * @return error
 **/
@@ -191,8 +215,8 @@ func (s *Params) EmptyModel(model *jdb.Model) error {
 }
 
 /**
-* MutateModel: crea la tabla nueva, copia las columnas que ya existían, borra la vieja, renombra y
-* vuelve a crear llaves e índices. El DDL de Oracle hace commit implícito: no es atómico.
+* MutateModel: Crea <tabla>_new, copia las columnas que ya existían, borra la vieja, renombra y vuelve a crear llaves e índices.
+* El DDL de Oracle hace commit implícito: no es atómico.
 * @param model *jdb.Model
 * @return error
 **/

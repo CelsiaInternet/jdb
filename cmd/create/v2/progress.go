@@ -9,6 +9,10 @@ import (
 
 var bar *progressbar.ProgressBar
 
+/**
+* ProgressInit: Crea la barra de progreso global (100 pasos) si no existe y la devuelve.
+* @return *progressbar.ProgressBar
+**/
 func ProgressInit() *progressbar.ProgressBar {
 	fmt.Println("")
 
@@ -19,6 +23,11 @@ func ProgressInit() *progressbar.ProgressBar {
 	return bar
 }
 
+/**
+* ProgressNext: Avanza step pasos la barra de progreso global (la crea si falta) y espera 40 ms.
+* @param step int
+* @return *progressbar.ProgressBar
+**/
 func ProgressNext(step int) *progressbar.ProgressBar {
 	if bar == nil {
 		bar = progressbar.Default(100)

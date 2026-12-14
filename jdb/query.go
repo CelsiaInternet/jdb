@@ -9,6 +9,11 @@ import (
 	"github.com/celsiainternet/elvis/event"
 )
 
+/**
+* tipoSQL: Clasifica una sentencia por su primera palabra: query, command, definition, control, transaction o desconocido.
+* @param query string
+* @return string
+**/
 func tipoSQL(query string) string {
 	q := strings.TrimSpace(strings.ToUpper(query))
 
@@ -36,7 +41,7 @@ func tipoSQL(query string) string {
 }
 
 /**
-* RowsToItems
+* RowsToItems: Convierte las filas en et.Items; una fila con una sola columna objeto (p. ej. result) se desenvuelve a ese objeto.
 * @param rows *sql.Rows
 * @return et.Items
 **/
@@ -71,9 +76,10 @@ func RowsToItems(rows *sql.Rows) et.Items {
 }
 
 /**
-* queryTx
-* @param db *DB, tx *Tx, sql string, arg ...any
-* @return *sql.Rows, error
+* queryTx: Ejecuta SQL en la transaccion o en la conexion y publica sql:<tipo> con db_name, query y args_count (nunca los args).
+* Si falla dentro de una transaccion la revierte; EVENT_SQL_ERROR solo se publica si tambien falla el rollback.
+* @param db *DB, tx *Tx, query string, arg ...any
+* @return et.Items, error
 **/
 func queryTx(db *DB, tx *Tx, query string, arg ...any) (et.Items, error) {
 	// No se publican los args en los eventos sql:* ni en EVENT_SQL_ERROR: pueden traer datos del
@@ -113,7 +119,7 @@ func queryTx(db *DB, tx *Tx, query string, arg ...any) (et.Items, error) {
 }
 
 /**
-* QueryTx
+* QueryTx: Ejecuta SQL crudo con argumentos enlazados en la transaccion dada (o sin ella); nunca concatenes entrada del usuario.
 * @param db *DB, tx *Tx, sql string, arg ...any
 * @return et.Items, error
 **/
@@ -122,7 +128,7 @@ func QueryTx(db *DB, tx *Tx, sql string, arg ...any) (et.Items, error) {
 }
 
 /**
-* Query
+* Query: Ejecuta SQL crudo con argumentos enlazados fuera de transaccion; nunca concatenes entrada del usuario.
 * @param db *DB, sql string, arg ...any
 * @return et.Items, error
 **/

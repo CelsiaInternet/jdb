@@ -22,9 +22,8 @@ type TextSearch struct {
 }
 
 /**
-* DefineSearch: Declara los campos (columnas o atributos ya definidos, de texto) que entran en la busqueda
-* del modelo (WhereSearch, "search" en RunQuery). Se ignoran los nombres que no son campos y las fechas. En postgres el
-* driver crea, al iniciar el modelo, el indice de trigramas sobre esos campos.
+* DefineSearch: Declara los campos de texto (columnas o atributos ya definidos) de la busqueda del modelo (WhereSearch, "search" de RunQuery);
+* ignora nombres desconocidos, fechas y repetidos. En postgres el driver crea el indice de trigramas al iniciar el modelo.
 * @param fields ...string
 * @return *Model
 **/
@@ -55,7 +54,7 @@ func (s *Model) DefineSearch(fields ...string) *Model {
 }
 
 /**
-* SearchWords: Palabras de text sin repetir (sin importar mayusculas), hasta SEARCH_MAX_WORDS.
+* SearchWords: Devuelve las palabras de text sin repetir (sin importar mayusculas), hasta SEARCH_MAX_WORDS.
 * @param text string
 * @return []string
 **/
@@ -79,9 +78,8 @@ func SearchWords(text string) []string {
 }
 
 /**
-* WhereSearch: Agrega una condicion por palabra de text sobre los campos de busqueda del modelo
-* (DefineSearch); todas deben aparecer. Sin palabras no agrega nada. Si el modelo no declaro campos,
-* la condicion igual se agrega y no encuentra nada (como WhereConcat sin campos).
+* WhereSearch: Agrega una condicion Search por palabra sobre los campos de busqueda del primer modelo del from; todas deben aparecer.
+* Sin palabras no agrega nada; sin campos declarados la condicion igual se agrega y no encuentra nada.
 * @param text string
 * @return *Ql
 **/
@@ -125,8 +123,7 @@ func (s *Model) WhereSearch(text string) *Ql {
 }
 
 /**
-* Search: Operador Search sobre la condicion abierta: el campo contiene val (en postgres sin distinguir
-* mayusculas; sobre un TextSearch, tampoco tildes).
+* Search: Pone el operador Search en la ultima condicion: el campo contiene val (en postgres sin mayusculas; en un TextSearch, sin tildes).
 * @param val interface{}
 * @return *Ql
 **/
@@ -136,7 +133,7 @@ func (s *Ql) Search(val interface{}) *Ql {
 }
 
 /**
-* Search: Operador Search sobre la ultima condicion.
+* Search: Pone el operador Search y el valor en la ultima condicion; no hace nada si no hay condicion.
 * @param val interface{}
 * @return *QlWhere
 **/

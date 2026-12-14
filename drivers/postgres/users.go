@@ -25,7 +25,8 @@ func grantPrivilegesSql(username, database string) []string {
 }
 
 /**
-* GrantPrivileges
+* GrantPrivileges: Da al usuario CONNECT sobre la base y SELECT/INSERT/UPDATE/DELETE sobre las tablas del schema public
+* (tambien las futuras); se detiene en la primera sentencia que falle.
 * @param username, database string
 * @return error
 **/
@@ -54,7 +55,8 @@ func createUserSql(username, password, database string) []string {
 }
 
 /**
-* CreateUser
+* CreateUser: Crea el rol con LOGIN y la contraseña y le da todos los privilegios sobre la base de la conexion;
+* error si la contraseña y la confirmacion no coinciden.
 * @param username, password, confirmation string
 * @return error
 **/
@@ -83,7 +85,7 @@ func changePasswordSql(username, password string) string {
 }
 
 /**
-* ChangePassword
+* ChangePassword: Cambia la contraseña del rol con ALTER ROLE; error si la contraseña y la confirmacion no coinciden.
 * @param username, password, confirmation string
 * @return error
 **/
@@ -111,7 +113,7 @@ func deleteUserSql(username string) string {
 }
 
 /**
-* DeleteUser
+* DeleteUser: Borra el rol con DROP ROLE IF EXISTS.
 * @param username string
 * @return error
 **/

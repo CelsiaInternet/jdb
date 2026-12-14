@@ -10,10 +10,7 @@ import (
 var files embed.FS
 
 /**
-* Install: Installs the jdb agents guide (JDB.md) into the current project:
-* writes it to .claude/guides/jdb/ and a managed block in CLAUDE.md and
-* AGENTS.md that points to it. Running it again replaces both with the ones of
-* the installed jdb version.
+* Install: Instala JDB.md en .claude/guides/jdb/ del proyecto actual y su bloque en CLAUDE.md y AGENTS.md (con elvis agentsguide.InstallGuide).
 * @return error
 **/
 func Install() error {

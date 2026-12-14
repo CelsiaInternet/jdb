@@ -16,10 +16,8 @@ import (
 const routesAnchor = "\n\tctx := context.Background()\n"
 
 /**
-* upsertModelInit: Escribe pkg/<packageName>/model.go la primera vez que se
-* agrega un modelo y, en las siguientes, agrega la llamada a
-* models.Define<modelo>(db) en initModels (file.MakeFile nunca sobrescribe).
-* @param path, packageName, module, modelo string
+* upsertModelInit: Escribe pkg/<packageName>/model.go la primera vez o agrega models.Define<modelo>(db) a initModels si falta.
+* @param path string, packageName string, module string, modelo string
 * @return error
 **/
 func upsertModelInit(path, packageName, module, modelo string) error {
@@ -52,11 +50,8 @@ func upsertModelInit(path, packageName, module, modelo string) error {
 }
 
 /**
-* upsertRoutes: Agrega a Routes() de pkg/<name>/router.go las rutas de un
-* modelo nuevo. No hace nada si el handler ya esta enrutado. Devuelve false
-* si router.go fue editado y ya no tiene la linea de anclaje: en ese caso
-* las rutas hay que copiarlas a mano.
-* @param path, handler, routes string
+* upsertRoutes: Inserta las rutas del modelo en Routes() antes del ancla; false si router.go ya no tiene el ancla.
+* @param path string, handler string, routes string
 * @return bool, error
 **/
 func upsertRoutes(path, handler, routes string) (bool, error) {
@@ -80,8 +75,7 @@ func upsertRoutes(path, handler, routes string) (bool, error) {
 }
 
 /**
-* hasModels: Indica si el paquete ya inicializa modelos (Controller.Init
-* llama a initModels), es decir, si se creo con schema y tiene base de datos.
+* hasModels: Indica si controller.go llama a initModels(c.Db), es decir, si el paquete se creo con schema.
 * @param path string
 * @return bool
 **/
@@ -95,10 +89,8 @@ func hasModels(path string) bool {
 }
 
 /**
-* MakePkg: Genera pkg/<name>: config, eventos, mensajes, RPC, controller,
-* router y el handler del primer modelo (CRUD jdb si hay schema, un caso de
-* uso vacio si no).
-* @param module, name, schema string
+* MakePkg: Genera pkg/<name> (config, eventos, mensajes, RPC, controller, router y handler del primer modelo, CRUD jdb si hay schema).
+* @param module string, name string, schema string
 * @return error
 **/
 func MakePkg(module, name, schema string) error {
@@ -165,11 +157,8 @@ func MakePkg(module, name, schema string) error {
 }
 
 /**
-* MakeModel: Agrega un modelo a un paquete existente en pkg/<packageName>:
-* con schema, el modelo jdb en internal/models/<packageName> y su CRUD; sin
-* schema, un caso de uso vacio. Registra las rutas en router.go y devuelve
-* false si no se pudieron registrar solas.
-* @param module, packageName, modelo, schema string
+* MakeModel: Agrega un modelo a pkg/<packageName> (modelo jdb y CRUD con schema, caso de uso vacio sin el) y registra sus rutas.
+* @param module string, packageName string, modelo string, schema string
 * @return bool, error
 **/
 func MakeModel(module, packageName, modelo, schema string) (bool, error) {
@@ -225,7 +214,7 @@ func MakeModel(module, packageName, modelo, schema string) (bool, error) {
 }
 
 /**
-* MakeRpc: Genera pkg/<name>/rpc.go (Services + StartRpcServer) si no existe.
+* MakeRpc: Genera pkg/<name>/rpc.go (Services y StartRpcServer) si no existe; error si el paquete no existe.
 * @param name string
 * @return error
 **/
@@ -240,7 +229,7 @@ func MakeRpc(name string) error {
 }
 
 /**
-* fillTemplate: Sustituye $1, $2, ... en model, igual que file.MakeFile.
+* fillTemplate: Sustituye $1, $2, ... en model por args, igual que file.MakeFile.
 * @param model string, args ...string
 * @return string
 **/

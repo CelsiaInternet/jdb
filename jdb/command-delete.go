@@ -2,6 +2,12 @@ package jdb
 
 import "github.com/celsiainternet/elvis/et"
 
+/**
+* deleted: Por cada fila actual corre los Before* del modelo y del comando, ejecuta el delete y luego los After*; un error de hook corta.
+* Los After* reciben un et.Json vacio como new (no la fila borrada).
+* @param current et.Items
+* @return error
+**/
 func (s *Command) deleted(current et.Items) error {
 	if err := s.prepare(); err != nil {
 		return err

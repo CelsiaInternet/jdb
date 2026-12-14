@@ -4,7 +4,7 @@ import "github.com/celsiainternet/elvis/file"
 
 /**
 * MakeReadme: Escribe README.md si no existe.
-* @param name, author string
+* @param name string, author string
 * @return error
 **/
 func MakeReadme(name, author string) error {

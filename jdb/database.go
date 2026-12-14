@@ -36,8 +36,9 @@ type DB struct {
 }
 
 /**
-* NewDatabase
-* @param name, driver string
+* NewDatabase: Registra una BD con el driver dado, o devuelve la ya registrada con ese nombre (sin revisar el driver); no conecta.
+* MSG_DRIVER_NOT_DEFINED o MSG_DRIVER_NOT_FOUND si el driver falta o no esta registrado.
+* @param name string, driver string
 * @return *DB, error
 **/
 func NewDatabase(name, driver string) (*DB, error) {
@@ -70,7 +71,7 @@ func NewDatabase(name, driver string) (*DB, error) {
 }
 
 /**
-* HealthCheck
+* HealthCheck: Indica si hay conexion y responde al ping.
 * @return bool
 **/
 func (s *DB) HealthCheck() bool {
@@ -87,7 +88,7 @@ func (s *DB) HealthCheck() bool {
 }
 
 /**
-* Serialize
+* serialize: Serializa la BD a JSON (los campos exportados con tag).
 * @return []byte, error
 **/
 func (s *DB) serialize() ([]byte, error) {
@@ -100,7 +101,7 @@ func (s *DB) serialize() ([]byte, error) {
 }
 
 /**
-* Ping
+* Ping: Hace ping a la conexion; MSG_DB_NOT_CONNECTED si no hay conexion.
 * @return error
 **/
 func (s *DB) Ping() error {
@@ -112,7 +113,8 @@ func (s *DB) Ping() error {
 }
 
 /**
-* Restore
+* Restore: Cierra la conexion y vuelve a conectar con los parametros guardados; MSG_DB_NOT_CONNECTED si no hay conexion.
+* Ojo: Conected no reconecta porque Db sigue asignado tras cerrarla.
 * @return error
 **/
 func (s *DB) Restore() error {
@@ -134,7 +136,7 @@ func (s *DB) Restore() error {
 }
 
 /**
-* Describe
+* Describe: Descripcion de la BD: sus campos, kind "db", el nombre del driver y la descripcion de cada schema.
 * @return et.Json
 **/
 func (s *DB) Describe() et.Json {
@@ -162,8 +164,9 @@ func (s *DB) Describe() et.Json {
 }
 
 /**
-* Load
-* @param kind, name string, out interface{}
+* Load: Lee del core la definicion guardada (kind, name) y la decodifica en out; MSG_MODEL_NOT_FOUND si no existe.
+* Hoy es no-op: DB.UseCore nunca se asigna.
+* @param kind string, name string, out interface{}
 * @return error
 **/
 func (s *DB) Load(kind, name string, out interface{}) error {
@@ -198,7 +201,7 @@ func (s *DB) Load(kind, name string, out interface{}) error {
 }
 
 /**
-* Save
+* Save: Guarda la definicion de la BD en el core. Hoy es no-op: DB.UseCore nunca se asigna.
 * @return error
 **/
 func (s *DB) Save() error {
@@ -220,7 +223,7 @@ func (s *DB) Save() error {
 }
 
 /**
-* SetDebug
+* SetDebug: Activa o desactiva el modo debug de la BD.
 * @param debug bool
 **/
 func (s *DB) SetDebug(debug bool) {
@@ -228,16 +231,16 @@ func (s *DB) SetDebug(debug bool) {
 }
 
 /**
-* Debug
+* Debug: Activa el modo debug de la BD.
 **/
 func (s *DB) Debug() {
 	s.SetDebug(true)
 }
 
 /**
-* Conected
+* Conected: Abre la conexion con el driver si aun no hay una; MSG_DRIVER_NOT_DEFINED sin driver.
 * @param connection ConnectParams
-* @return bool
+* @return error
 **/
 func (s *DB) Conected(connection ConnectParams) error {
 	if s.driver == nil {
@@ -259,7 +262,7 @@ func (s *DB) Conected(connection ConnectParams) error {
 }
 
 /**
-* Disconected
+* Disconected: Cierra la conexion; MSG_DRIVER_NOT_DEFINED si no hay conexion.
 * @return error
 **/
 func (s *DB) Disconected() error {
@@ -271,7 +274,7 @@ func (s *DB) Disconected() error {
 }
 
 /**
-* AddSchema
+* addSchema: Agrega el schema a la BD si no hay otro con el mismo nombre.
 * @param schema *Schema
 **/
 func (s *DB) addSchema(schema *Schema) {
@@ -284,7 +287,7 @@ func (s *DB) addSchema(schema *Schema) {
 }
 
 /**
-* GetSchema
+* GetSchema: Schema por nombre; si no existe crea uno en memoria con NewSchema (nunca devuelve nil para un nombre desconocido).
 * @param name string
 * @return *Schema
 **/
@@ -298,7 +301,7 @@ func (s *DB) GetSchema(name string) *Schema {
 }
 
 /**
-* GetModel
+* GetModel: Modelo por «schema.model» o por nombre en los modelos de la BD; nil si no existe.
 * @param name string
 * @return *Model
 **/
@@ -320,7 +323,7 @@ func (s *DB) GetModel(name string) *Model {
 }
 
 /**
-* DropSchema
+* DropSchema: Elimina las tablas de los modelos del schema y su definicion en el core; MSG_DRIVER_NOT_DEFINED sin driver.
 * @param name string
 * @return error
 **/
@@ -350,9 +353,9 @@ func (s *DB) DropSchema(name string) error {
 }
 
 /**
-* LoadModel
+* LoadModel: Crea o carga la tabla del modelo con el driver; devuelve si la tabla ya existia (segun el driver).
 * @param model *Model
-* @return (bool, error)
+* @return bool, error
 **/
 func (s *DB) LoadModel(model *Model) (bool, error) {
 	if s.driver == nil {
@@ -363,7 +366,7 @@ func (s *DB) LoadModel(model *Model) (bool, error) {
 }
 
 /**
-* MutateModel
+* MutateModel: Recrea la tabla del modelo con el driver para aplicar cambios de estructura (copia los datos por una tabla backup).
 * @param model *Model
 * @return error
 **/
@@ -376,8 +379,9 @@ func (s *DB) MutateModel(model *Model) error {
 }
 
 /**
-* DropModel
+* DropModel: Elimina la tabla del modelo, lo quita de su schema y borra su definicion del core.
 * @param model *Model
+* @return error
 **/
 func (s *DB) DropModel(model *Model) error {
 	if s.driver == nil {
@@ -403,7 +407,7 @@ func (s *DB) DropModel(model *Model) error {
 }
 
 /**
-* EmptyModel
+* EmptyModel: Vacia la tabla del modelo con el driver.
 * @param model *Model
 * @return error
 **/
@@ -416,7 +420,7 @@ func (s *DB) EmptyModel(model *Model) error {
 }
 
 /**
-* From
+* From: Inicia una consulta sobre la tabla «schema.table» (NewTable crea o reutiliza su modelo); sin punto el Ql queda sin Db.
 * @param table string
 * @return *Ql
 **/
@@ -426,7 +430,7 @@ func (s *DB) From(table string) *Ql {
 }
 
 /**
-* Select
+* Select: Ejecuta la consulta con el driver; los errores llevan el nombre del modelo.
 * @param ql *Ql
 * @return et.Items, error
 **/
@@ -444,7 +448,7 @@ func (s *DB) Select(ql *Ql) (et.Items, error) {
 }
 
 /**
-* Count
+* Count: Cuenta las filas de la consulta con el driver; los errores llevan el nombre del modelo.
 * @param ql *Ql
 * @return int, error
 **/
@@ -462,7 +466,7 @@ func (s *DB) Count(ql *Ql) (int, error) {
 }
 
 /**
-* Exists
+* Exists: Indica si la consulta tiene filas; los errores llevan el nombre del modelo.
 * @param ql *Ql
 * @return bool, error
 **/
@@ -480,9 +484,9 @@ func (s *DB) Exists(ql *Ql) (bool, error) {
 }
 
 /**
-* Command
+* Command: Ejecuta el comando con el driver; ante error lo registra en el log con modelo y SQL y lo devuelve con el nombre del modelo.
 * @param command *Command
-* @return et.Item, error
+* @return et.Items, error
 **/
 func (s *DB) Command(command *Command) (et.Items, error) {
 	if s.driver == nil {
@@ -504,7 +508,7 @@ func (s *DB) Command(command *Command) (et.Items, error) {
 }
 
 /**
-* Query
+* Query: Ejecuta SQL crudo con argumentos enlazados; nunca concatenes entrada del usuario. MSG_DATABASE_NOT_CONNECTED sin conexion.
 * @param sql string, arg ...any
 * @return et.Items, error
 **/
@@ -517,7 +521,7 @@ func (s *DB) Query(sql string, arg ...any) (et.Items, error) {
 }
 
 /**
-* One
+* One: Ejecuta SQL crudo y devuelve la primera fila; nunca concatenes entrada del usuario.
 * @param sql string, arg ...any
 * @return et.Item, error
 **/
@@ -531,7 +535,7 @@ func (s *DB) One(sql string, arg ...any) (et.Item, error) {
 }
 
 /**
-* JQuery
+* JQuery: Ejecuta una consulta JSON (Ql.Query) sobre el modelo del campo from; MSG_MODEL_NOT_FOUND si no existe.
 * @param query et.Json
 * @return et.Json, error
 **/

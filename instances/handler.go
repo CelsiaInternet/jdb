@@ -7,9 +7,9 @@ import (
 )
 
 /**
-* Get
+* Get: Lee la definición guardada con ese id en dest desde el singleton; error si instances no se cargó.
 * @param id string, dest any
-* @return (bool, error)
+* @return bool, error
 **/
 func Get(id string, dest any) (bool, error) {
 	if inst == nil {
@@ -20,7 +20,7 @@ func Get(id string, dest any) (bool, error) {
 }
 
 /**
-* Set
+* Set: Guarda obj con ese id y tag desde el singleton; error si instances no se cargó.
 * @param id string, tag string, obj any
 * @return error
 **/
@@ -33,7 +33,7 @@ func Set(id, tag string, obj any) error {
 }
 
 /**
-* Delete
+* Delete: Borra la instancia con ese id desde el singleton; error si instances no se cargó.
 * @param id string
 * @return error
 **/
@@ -46,7 +46,7 @@ func Delete(id string) error {
 }
 
 /**
-* Query
+* Query: Ejecuta una consulta JSON (Ql.Query) sobre las instancias; error si instances no se cargó.
 * @param query et.Json
 * @return et.Json, error
 **/

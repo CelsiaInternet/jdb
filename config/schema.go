@@ -5,9 +5,9 @@ import (
 )
 
 /**
-* defineSchema
+* defineSchema: Registra el schema name en db; nunca devuelve error.
 * @param db *jdb.DB, name string
-* @return (*jdb.Schema, error)
+* @return *jdb.Schema, error
 **/
 func defineSchema(db *jdb.DB, name string) (*jdb.Schema, error) {
 	schema := jdb.NewSchema(db, name)

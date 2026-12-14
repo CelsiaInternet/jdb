@@ -14,9 +14,8 @@ var (
 )
 
 /**
-* splitJsonPath: Separa un nombre de campo con ruta JSON en su primer segmento y las llaves de la ruta.
-* Acepta la sintaxis de Postgres (_data->'a'->>'b') y la de puntos (_data.a.b). Devuelve ok = false
-* si el nombre no es una ruta o alguna llave tiene caracteres no permitidos.
+* splitJsonPath: Separa un nombre con ruta JSON (_data->'a'->>'b' o _data.a.b) en su primer segmento y las llaves de la ruta;
+* ok = false si no es una ruta o alguna llave no cumple [A-Za-z0-9_-]+ (evita inyectar SQL en la ruta).
 * @param name string
 * @return string, []string, bool
 **/
@@ -45,10 +44,8 @@ func splitJsonPath(name string) (string, []string, bool) {
 }
 
 /**
-* getPathField: Resuelve un nombre con ruta JSON a un campo con Path.
-* Si el primer segmento es una columna JSON (TypeDataObject) del modelo, la ruta va dentro de ella
-* (_data.sync_external.oss_order_id); si no y el modelo tiene source, la ruta completa va dentro del source
-* (sync_external.oss_order_id). Devuelve nil si el nombre no es una ruta o no aplica a este modelo.
+* getPathField: Resuelve un nombre con ruta JSON a un campo con Path: dentro de la columna JSON (TypeDataObject) del primer segmento
+* o, si no es columna y el modelo tiene source, dentro del source; nil si no es una ruta o no aplica.
 * @param name string
 * @return *Field
 **/

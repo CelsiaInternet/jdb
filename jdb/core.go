@@ -5,7 +5,7 @@ import "fmt"
 var coreSchema *Schema
 
 /**
-* createCore
+* createCore: Define los modelos del schema core (modelos y series) en la BD; MSG_DRIVER_NOT_DEFINED si no hay driver.
 * @return error
 **/
 func (s *DB) createCore() error {
@@ -23,7 +23,7 @@ func (s *DB) createCore() error {
 }
 
 /**
-* defineSchema
+* defineSchema: Crea una sola vez el schema global core (coreSchema); MSG_SCHEMA_IS_REQUIRED si no se pudo crear.
 * @return error
 **/
 func (s *DB) defineSchema() error {

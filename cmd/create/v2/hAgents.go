@@ -22,10 +22,7 @@ var modelClaudeSettings string
 const rulesMarker = "<!-- jdb:project-rules -->"
 
 /**
-* MakeAgents: Deja las reglas del proyecto para los agentes en CLAUDE.md y
-* AGENTS.md, y crea .claude/settings.json, que impide a Claude Code hacer
-* commit o push. Si los .md ya existen (p. ej. los creo cmd/install con el
-* bloque de guias), antepone las reglas y conserva su contenido.
+* MakeAgents: Antepone las reglas del proyecto a CLAUDE.md y AGENTS.md (o los crea) y crea .claude/settings.json, que niega commit y push.
 * @param name string
 * @return error
 **/
@@ -50,9 +47,8 @@ func MakeAgents(name string) error {
 }
 
 /**
-* upsertRules: Crea fileName con las reglas o, si ya existe sin ellas, las
-* antepone al contenido actual.
-* @param fileName, name string
+* upsertRules: Crea fileName con las reglas o, si ya existe sin el marcador, las antepone al contenido actual.
+* @param fileName string, name string
 * @return error
 **/
 func upsertRules(fileName, name string) error {

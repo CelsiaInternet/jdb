@@ -6,7 +6,7 @@ import (
 )
 
 /**
-* modelLabel: Nombre del modelo para los errores: schema.tabla (o solo la tabla sin schema).
+* modelLabel: Devuelve el nombre del modelo para los errores: schema.tabla, o solo la tabla si no tiene schema.
 * @param model *Model
 * @return string
 **/
@@ -23,7 +23,7 @@ func modelLabel(model *Model) string {
 }
 
 /**
-* describe: Modelos del from para los errores, con su alias: "projects.users (a), projects.teams (b)".
+* describe: Devuelve los modelos del from con su alias para los errores, p. ej. "projects.users (a), projects.teams (b)".
 * @return string
 **/
 func (s *QlFroms) describe() string {
@@ -48,9 +48,8 @@ func (s *QlFroms) describe() string {
 }
 
 /**
-* withModel: Antepone al error el modelo donde ocurrio ("projects.users (a): pq: ..."). Usa %w, asi que
-* errors.Is y errors.As siguen viendo el error original (p. ej. *pq.Error). No repite el prefijo si
-* el error ya lo trae (un comando que hace una consulta del mismo modelo).
+* withModel: Antepone al error el modelo donde ocurrio ("projects.users (a): ...") con %w, asi errors.Is/As siguen viendo el
+* original; no repite el prefijo si el error ya lo trae.
 * @param label string, err error
 * @return error
 **/

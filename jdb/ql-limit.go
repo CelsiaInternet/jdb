@@ -7,8 +7,8 @@ import (
 )
 
 /**
-* List
-* @param page, rows int
+* List: Cuenta el total, ejecuta la pagina page con rows filas y devuelve un et.List; MSG_DATABASE_IS_REQUIRED sin BD.
+* @param page int, rows int
 * @return et.List, error
 **/
 func (s *Ql) List(page, rows int) (et.List, error) {
@@ -31,8 +31,8 @@ func (s *Ql) List(page, rows int) (et.List, error) {
 }
 
 /**
-* Page
-* @param page int
+* Page: Fija la pagina y recalcula Offset con el Limit actual (minimo 0).
+* @param val int
 * @return *Ql
 **/
 func (s *Ql) Page(val int) *Ql {
@@ -46,7 +46,7 @@ func (s *Ql) Page(val int) *Ql {
 }
 
 /**
-* getLimit
+* getLimit: Devuelve el limit, o {limit, page} si hay pagina, para Describe.
 * @return interface{}
 **/
 func (s *Ql) getLimit() interface{} {

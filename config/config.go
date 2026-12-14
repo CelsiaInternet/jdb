@@ -19,9 +19,9 @@ var (
 )
 
 /**
-* Load: Returns the existing Config singleton or creates one if it does not exist.
-* @param db *jdb.DB, schema string, name string
-* @return *Config, error
+* Load: Crea el singleton de configuración con Define si aún no existe; si ya existe no hace nada.
+* @param db *jdb.DB, schema string
+* @return error
 **/
 func Load(db *jdb.DB, schema string) error {
 	if cfg != nil {
@@ -38,8 +38,8 @@ func Load(db *jdb.DB, schema string) error {
 }
 
 /**
-* Define: Creates and initializes a new Config instance with its schema and model.
-* @param db *jdb.DB, schema string, name string
+* Define: Define e inicializa el modelo configs (tag, stage, config) en el schema; rechaza insertar un tag+stage repetido.
+* @param db *jdb.DB, schema string
 * @return *Config, error
 **/
 func Define(db *jdb.DB, schema string) (*Config, error) {
@@ -86,9 +86,9 @@ func Define(db *jdb.DB, schema string) (*Config, error) {
 }
 
 /**
-* Get: Returns the config object for a given tag and stage.
+* Get: Devuelve el registro de configuración de tag y stage (Ok=false si no existe).
 * @param tag string, stage string
-* @return et.Json, error
+* @return et.Item, error
 **/
 func (s *Config) Get(tag, stage string) (et.Item, error) {
 	return s.model.
@@ -98,7 +98,7 @@ func (s *Config) Get(tag, stage string) (et.Item, error) {
 }
 
 /**
-* Set: Inserts or updates the config object for a given tag and stage.
+* Set: Inserta o actualiza (Upsert) el objeto config de tag y stage.
 * @param tag string, stage string, config et.Json
 * @return error
 **/
@@ -114,7 +114,7 @@ func (s *Config) Set(tag, stage string, config et.Json) error {
 }
 
 /**
-* Delete: Removes the config record for a given tag and stage.
+* Delete: Borra el registro de configuración de tag y stage.
 * @param tag string, stage string
 * @return error
 **/
@@ -127,7 +127,7 @@ func (s *Config) Delete(tag, stage string) error {
 }
 
 /**
-* Query: Executes an authorization query and returns the result.
+* Query: Ejecuta una consulta JSON (Ql.Query) sobre el modelo de configuración.
 * @param query et.Json
 * @return et.Json, error
 **/

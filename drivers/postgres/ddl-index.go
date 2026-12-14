@@ -9,7 +9,8 @@ import (
 )
 
 /**
-* ddlIndex
+* ddlIndex: CREATE INDEX IF NOT EXISTS de una columna: GIN jsonb_path_ops en las de tipo objeto, indice de expresion
+* (fuente#>>'{"llave"}', la misma que genera asField) en los atributos, B-tree en el resto.
 * @param model *jdb.Model, name string, col *jdb.Column
 * @return string
 **/
@@ -33,8 +34,8 @@ func ddlIndex(model *jdb.Model, name string, col *jdb.Column) string {
 }
 
 /**
-* ddlUniqueIndex
-* @param model *jdb.Model, name string
+* ddlUniqueIndex: CREATE UNIQUE INDEX IF NOT EXISTS de una columna real; "" si la columna es un atributo.
+* @param model *jdb.Model, name string, col *jdb.Column
 * @return string
 **/
 func ddlUniqueIndex(model *jdb.Model, name string, col *jdb.Column) string {
@@ -47,7 +48,7 @@ func ddlUniqueIndex(model *jdb.Model, name string, col *jdb.Column) string {
 }
 
 /**
-* ddlPrimaryKey
+* ddlPrimaryKey: ALTER TABLE … ADD CONSTRAINT <modelo>_pk PRIMARY KEY con las llaves primarias; "" si no hay.
 * @param model *jdb.Model
 * @return string
 **/
@@ -71,7 +72,8 @@ func (s *Params) ddlPrimaryKey(model *jdb.Model) string {
 }
 
 /**
-* ddlForeignKeys
+* ddlForeignKeys: ALTER TABLE … ADD CONSTRAINT … FOREIGN KEY … REFERENCES de cada llave foranea del modelo, con
+* ON DELETE CASCADE / ON UPDATE CASCADE si se pidieron.
 * @param model *jdb.Model
 * @return string
 **/
@@ -105,7 +107,8 @@ func (s *Params) ddlForeignKeys(model *jdb.Model) string {
 }
 
 /**
-* ddlIndex
+* ddlIndex: Indices del modelo (ddlIndex por columna). Los de atributos solo se crean si s.version >= 13, y hoy
+* s.version nunca se asigna, asi que no se crean.
 * @param model *jdb.Model
 * @return string
 **/
@@ -126,7 +129,7 @@ func (s *Params) ddlIndex(model *jdb.Model) string {
 }
 
 /**
-* ddlUniqueIndex
+* ddlUniqueIndex: Indices unicos del modelo, solo sobre columnas reales.
 * @param model *jdb.Model
 * @return string
 **/
@@ -145,7 +148,7 @@ func (s *Params) ddlUniqueIndex(model *jdb.Model) string {
 }
 
 /**
-* ddlTableIndex
+* ddlTableIndex: DDL de indices, llave primaria, llaves foraneas e indices unicos del modelo, en ese orden.
 * @param model *jdb.Model
 * @return string
 **/

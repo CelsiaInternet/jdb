@@ -8,8 +8,8 @@ import (
 )
 
 /**
-* normalizeResult: SQLite devuelve el objeto JSON de la columna result como texto, y
-* jdb.RowsToItems solo desempaqueta []byte; aquí se convierte cada fila en su objeto.
+* normalizeResult: Reemplaza cada fila de una sola columna `result` (texto JSON en SQLite) por su objeto;
+* las filas que no se pueden decodificar quedan como están.
 * @param items et.Items
 * @return et.Items
 **/
@@ -39,7 +39,8 @@ func normalizeResult(items et.Items) et.Items {
 }
 
 /**
-* selectTypes: tipo de dato de cada columna proyectada, por nombre de salida.
+* selectTypes: Devuelve el tipo de dato de cada columna proyectada por nombre de salida (las columnas del
+* primer from si no hay selects).
 * @param ql *jdb.Ql
 * @return map[string]jdb.TypeData
 **/
@@ -73,8 +74,8 @@ func selectTypes(ql *jdb.Ql) map[string]jdb.TypeData {
 }
 
 /**
-* normalizeColumns: devuelve los booleanos como bool y las columnas JSON como objeto,
-* igual que llegan desde postgres.
+* normalizeColumns: Convierte en cada fila los booleanos (0/1) a bool y las columnas JSON de texto a objeto,
+* como llegan desde postgres.
 * @param items et.Items, types map[string]jdb.TypeData
 * @return et.Items
 **/

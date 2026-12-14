@@ -17,9 +17,9 @@ type Instance struct {
 var inst *Instance
 
 /**
-* Load
-* @param db *jdb.DB, schema, name string
-* @return (*Instance, error)
+* Load: Crea el singleton de instancias con Define si aún no existe y lo devuelve.
+* @param db *jdb.DB, schema string, name string
+* @return *Instance, error
 **/
 func Load(db *jdb.DB, schema, name string) (*Instance, error) {
 	if inst != nil {
@@ -36,9 +36,9 @@ func Load(db *jdb.DB, schema, name string) (*Instance, error) {
 }
 
 /**
-* Define
-* @param db *jdb.DB, schema, name string
-* @return (*Instance, error)
+* Define: Define e inicializa el modelo de instancias (name, por defecto instances) con _id, tag y definition en bytes.
+* @param db *jdb.DB, schema string, name string
+* @return *Instance, error
 **/
 func Define(db *jdb.DB, schema, name string) (*Instance, error) {
 	schemaObj, err := defineSchema(db, schema)
@@ -71,9 +71,9 @@ func Define(db *jdb.DB, schema, name string) (*Instance, error) {
 }
 
 /**
-* Get
+* Get: Busca la instancia por id y decodifica su definition (JSON) en dest; false si no existe.
 * @param id string, dest any
-* @return (bool, error)
+* @return bool, error
 **/
 func (s *Instance) Get(id string, dest any) (bool, error) {
 	if s.model == nil {
@@ -105,7 +105,7 @@ func (s *Instance) Get(id string, dest any) (bool, error) {
 }
 
 /**
-* Set
+* Set: Guarda obj ([]byte o serializado a JSON) como definition con id y tag (Upsert); no hace nada si no hay modelo.
 * @param id string, tag string, obj any
 * @return error
 **/
@@ -150,7 +150,7 @@ func (s *Instance) Set(id, tag string, obj any) error {
 }
 
 /**
-* Delete
+* Delete: Borra la instancia con ese id; no hace nada si no hay modelo.
 * @param id string
 * @return error
 **/
@@ -170,7 +170,7 @@ func (s *Instance) Delete(id string) error {
 }
 
 /**
-* Query
+* Query: Ejecuta una consulta JSON (Ql.Query) sobre el modelo de instancias.
 * @param query et.Json
 * @return et.Json, error
 **/

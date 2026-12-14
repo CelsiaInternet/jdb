@@ -10,8 +10,8 @@ type QlOrder struct {
 }
 
 /**
-* orderBy
-* @param asc bool, columns ...string
+* orderBy: Agrega los campos dados al ORDER BY ascendente o descendente; los nombres que no resuelven se ignoran.
+* @param asc bool, fields ...string
 * @return *Ql
 **/
 func (s *Ql) orderBy(asc bool, fields ...string) *Ql {
@@ -30,8 +30,8 @@ func (s *Ql) orderBy(asc bool, fields ...string) *Ql {
 }
 
 /**
-* OrderByAsc
-* @param columns ...any
+* OrderByAsc: Agrega los campos dados al ORDER BY ascendente.
+* @param fields ...string
 * @return *Ql
 **/
 func (s *Ql) OrderByAsc(fields ...string) *Ql {
@@ -39,8 +39,8 @@ func (s *Ql) OrderByAsc(fields ...string) *Ql {
 }
 
 /**
-* OrderByDesc
-* @param columns ...any
+* OrderByDesc: Agrega los campos dados al ORDER BY descendente.
+* @param fields ...string
 * @return *Ql
 **/
 func (s *Ql) OrderByDesc(fields ...string) *Ql {
@@ -48,8 +48,8 @@ func (s *Ql) OrderByDesc(fields ...string) *Ql {
 }
 
 /**
-* OrderBy
-* @param columns ...any
+* OrderBy: Agrega los campos dados al ORDER BY ascendente (igual que OrderByAsc).
+* @param fields ...string
 * @return *Ql
 **/
 func (s *Ql) OrderBy(fields ...string) *Ql {
@@ -57,9 +57,8 @@ func (s *Ql) OrderBy(fields ...string) *Ql {
 }
 
 /**
-* setOrderBy: Aplica el order_by de Ql.Query (JSON). Los campos ocultos (DefineHidden, idx, jdbid o una ruta JSON
-* dentro de una columna oculta) se ignoran como un nombre desconocido: ordenar por ellos revela su orden relativo.
-* El OrderBy fluido no cambia.
+* setOrderBy: Aplica el order_by de Ql.Query (JSON, llaves asc/desc); los campos ocultos (DefineHidden, idx, jdbid, ruta en columna
+* oculta) se ignoran como desconocidos. El OrderBy fluido no cambia.
 * @param orders et.Json
 * @return *Ql
 **/
@@ -83,8 +82,8 @@ func (s *Ql) setOrderBy(orders et.Json) *Ql {
 }
 
 /**
-* getOrders
-* @return []string
+* getOrders: Devuelve los nombres del ORDER BY como {asc, desc} (para Describe).
+* @return et.Json
 **/
 func (s *Ql) getOrders() et.Json {
 	asc := []string{}

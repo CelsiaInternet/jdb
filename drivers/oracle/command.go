@@ -17,9 +17,8 @@ import (
 const maxInList = 1000
 
 /**
-* returningResult: objeto JSON con las columnas (las pedidas en Returns(...) o todas) combinado con
-* el source, como `source || jsonb_build_object(...)` en postgres. Oracle no tiene RETURNING de
-* varias filas, así que esta expresión se lee con un SELECT por ROWID después de escribir.
+* returningResult: Expresión `<JSON> AS "result"` con las columnas pedidas en Returns(...) (o todas las TpColumn) combinadas con el source por JSON_MERGEPATCH.
+* Oracle no tiene RETURNING de varias filas: se lee con un SELECT por ROWID después de escribir.
 * @param from *jdb.QlFrom, requested []*jdb.Field
 * @return string
 **/
@@ -59,9 +58,8 @@ func returningResult(from *jdb.QlFrom, requested []*jdb.Field) string {
 }
 
 /**
-* sqlInsert: las columnas van como argumentos ligados y los atributos (declarados o no) se
-* agrupan en el source, que viaja como un solo CLOB JSON. Devuelve el ROWID en un parámetro de
-* salida que Command agrega al final.
+* sqlInsert: Arma el INSERT con las columnas como argumentos ligados (:N) y los atributos (declarados o no) en el source como un CLOB JSON.
+* Termina en `RETURNING ROWIDTOCHAR(ROWID) INTO :N+1`; Command agrega ese parámetro de salida.
 * @param command *jdb.Command
 * @return string, []any
 **/
@@ -107,8 +105,8 @@ func (s *Params) sqlInsert(command *jdb.Command) (string, []any) {
 }
 
 /**
-* sqlUpdate: los atributos se combinan con el source por JSON_MERGEPATCH (19c no tiene
-* JSON_TRANSFORM): un valor null borra la clave y los objetos anidados se mezclan en vez de reemplazarse.
+* sqlUpdate: Arma el UPDATE con las columnas ligadas (:N) y los atributos combinados en el source con JSON_MERGEPATCH (19c no tiene JSON_TRANSFORM):
+* un null borra la clave y los objetos anidados se mezclan. Devuelve "" si no hay nada que asignar.
 * @param command *jdb.Command, where string
 * @return string, []any
 **/
@@ -156,7 +154,7 @@ func (s *Params) sqlUpdate(command *jdb.Command, where string) (string, []any) {
 }
 
 /**
-* sqlDelete
+* sqlDelete: Arma `DELETE FROM <tabla> <alias> WHERE <where>`, sin argumentos.
 * @param command *jdb.Command, where string
 * @return string, []any
 **/
@@ -170,7 +168,7 @@ func (s *Params) sqlDelete(command *jdb.Command, where string) (string, []any) {
 }
 
 /**
-* sqlRowids: bloquea y lista las filas afectadas por el WHERE del comando.
+* sqlRowids: SELECT de los ROWID (como texto, columna "rid") de las filas del WHERE del comando, con FOR UPDATE para bloquearlas.
 * @param command *jdb.Command
 * @return string
 **/
@@ -180,7 +178,7 @@ func (s *Params) sqlRowids(command *jdb.Command) string {
 }
 
 /**
-* rowidsWhere: condición por ROWID, en grupos de maxInList.
+* rowidsWhere: Condición `alias.ROWID IN (CHARTOROWID(...))` en grupos de maxInList (1000) unidos con OR, entre paréntesis.
 * @param from *jdb.QlFrom, rowids []string
 * @return string
 **/
@@ -200,7 +198,7 @@ func rowidsWhere(from *jdb.QlFrom, rowids []string) string {
 }
 
 /**
-* sqlResult
+* sqlResult: SELECT de la expresión de returningResult sobre las filas del where (por ROWID).
 * @param command *jdb.Command, where string
 * @return string
 **/
@@ -210,7 +208,7 @@ func (s *Params) sqlResult(command *jdb.Command, where string) string {
 }
 
 /**
-* execTx
+* execTx: Ejecuta la sentencia en la transacción si la hay; si no, directo sobre la conexión.
 * @param tx *jdb.Tx, query string, args ...any
 * @return error
 **/
@@ -226,7 +224,7 @@ func (s *Params) execTx(tx *jdb.Tx, query string, args ...any) error {
 }
 
 /**
-* rowids
+* rowids: Ejecuta sqlRowids (bloquea las filas) y devuelve sus ROWID como texto.
 * @param command *jdb.Command
 * @return []string, error
 **/
@@ -250,9 +248,8 @@ func (s *Params) rowids(command *jdb.Command) ([]string, error) {
 }
 
 /**
-* Command: Oracle no devuelve filas desde INSERT/UPDATE/DELETE, así que se trabaja por ROWID:
-* INSERT devuelve el suyo con RETURNING INTO; UPDATE y DELETE primero bloquean (FOR UPDATE) las filas
-* del WHERE y luego leen el resultado (después de UPDATE, antes de DELETE).
+* Command: Ejecuta INSERT/UPDATE/DELETE trabajando por ROWID, porque Oracle no devuelve filas: INSERT lee su ROWID con RETURNING INTO;
+* UPDATE y DELETE exigen WHERE (MSG_WHERE_REQUIRED), bloquean las filas (FOR UPDATE) y leen el resultado (después de UPDATE, antes de DELETE).
 * @param command *jdb.Command
 * @return et.Items, error
 **/
@@ -340,7 +337,7 @@ func (s *Params) Command(command *jdb.Command) (et.Items, error) {
 }
 
 /**
-* result: lee las filas escritas como objetos JSON.
+* result: Lee las filas escritas (sqlResult) y las devuelve como objetos JSON.
 * @param command *jdb.Command, where string
 * @return et.Items, error
 **/

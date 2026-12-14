@@ -24,7 +24,7 @@ type ConnectParams struct {
 }
 
 /**
-* Json
+* ToJson: Serializa id, driver, name, is_debug y los params del driver (no incluye host_name ni use_core).
 * @return et.Json
 **/
 func (s *ConnectParams) ToJson() et.Json {
@@ -38,7 +38,8 @@ func (s *ConnectParams) ToJson() et.Json {
 }
 
 /**
-* LoadConnectParams
+* LoadConnectParams: Crea ConnectParams desde JSON (id, driver, name, is_debug) y carga params en s.Params.
+* Defecto: Params es una interfaz nil, asi que Params.Load entra en panic.
 * @param params et.Json
 * @return *ConnectParams, error
 **/
@@ -60,7 +61,8 @@ func LoadConnectParams(params et.Json) (*ConnectParams, error) {
 }
 
 /**
-* Load
+* load: Devuelve una copia de los parametros por defecto registrados del driver; MSG_DRIVER_NOT_DEFINED si falta o no existe.
+* @param driverName string
 * @return *ConnectParams, error
 **/
 func load(driverName string) (*ConnectParams, error) {

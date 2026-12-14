@@ -1,8 +1,9 @@
 package jdb
 
 /**
-* BeforeInsert
-* @param fn DataFunction
+* BeforeInsert: Agrega un hook del modelo que corre antes de insertar cada fila (recibe los datos nuevos).
+* @param fn DataFunctionTx
+* @return *Model
 **/
 func (s *Model) BeforeInsert(fn DataFunctionTx) *Model {
 	s.beforeInsert = append(s.beforeInsert, fn)
@@ -11,8 +12,9 @@ func (s *Model) BeforeInsert(fn DataFunctionTx) *Model {
 }
 
 /**
-* BeforeUpdate
-* @param fn DataFunction
+* BeforeUpdate: Agrega un hook del modelo que corre antes de actualizar cada fila (recibe los datos nuevos).
+* @param fn DataFunctionTx
+* @return *Model
 **/
 func (s *Model) BeforeUpdate(fn DataFunctionTx) *Model {
 	s.beforeUpdate = append(s.beforeUpdate, fn)
@@ -21,8 +23,9 @@ func (s *Model) BeforeUpdate(fn DataFunctionTx) *Model {
 }
 
 /**
-* BeforeDelete
-* @param fn DataFunction
+* BeforeDelete: Agrega un hook del modelo que corre antes de borrar cada fila (recibe la fila actual).
+* @param fn DataFunctionTx
+* @return *Model
 **/
 func (s *Model) BeforeDelete(fn DataFunctionTx) *Model {
 	s.beforeDelete = append(s.beforeDelete, fn)
@@ -31,8 +34,9 @@ func (s *Model) BeforeDelete(fn DataFunctionTx) *Model {
 }
 
 /**
-* BeforeInsertOrUpdate
-* @param fn DataFunction
+* BeforeInsertOrUpdate: Agrega el mismo hook del modelo antes de insertar y antes de actualizar.
+* @param fn DataFunctionTx
+* @return *Model
 **/
 func (s *Model) BeforeInsertOrUpdate(fn DataFunctionTx) *Model {
 	s.beforeInsert = append(s.beforeInsert, fn)
@@ -42,8 +46,9 @@ func (s *Model) BeforeInsertOrUpdate(fn DataFunctionTx) *Model {
 }
 
 /**
-* BeforeInsertTrigger
-* @param fn TriggerFunction
+* BeforeInsertTrigger: Agrega un trigger del modelo (old, new) que corre antes de insertar cada fila; old llega vacio.
+* @param fn TriggerFunctionTx
+* @return *Model
 **/
 func (s *Model) BeforeInsertTrigger(fn TriggerFunctionTx) *Model {
 	s.beforeInsertTrigger = append(s.beforeInsertTrigger, fn)
@@ -52,8 +57,9 @@ func (s *Model) BeforeInsertTrigger(fn TriggerFunctionTx) *Model {
 }
 
 /**
-* BeforeUpdateTrigger
-* @param fn TriggerFunction
+* BeforeUpdateTrigger: Agrega un trigger del modelo (old, new) que corre antes de actualizar cada fila.
+* @param fn TriggerFunctionTx
+* @return *Model
 **/
 func (s *Model) BeforeUpdateTrigger(fn TriggerFunctionTx) *Model {
 	s.beforeUpdateTrigger = append(s.beforeUpdateTrigger, fn)
@@ -62,8 +68,9 @@ func (s *Model) BeforeUpdateTrigger(fn TriggerFunctionTx) *Model {
 }
 
 /**
-* BeforeDeleteTrigger
-* @param fn TriggerFunction
+* BeforeDeleteTrigger: Agrega un trigger del modelo (old, new) que corre antes de borrar cada fila; new llega vacio.
+* @param fn TriggerFunctionTx
+* @return *Model
 **/
 func (s *Model) BeforeDeleteTrigger(fn TriggerFunctionTx) *Model {
 	s.beforeDeleteTrigger = append(s.beforeDeleteTrigger, fn)
@@ -72,8 +79,9 @@ func (s *Model) BeforeDeleteTrigger(fn TriggerFunctionTx) *Model {
 }
 
 /**
-* AfterInsertTrigger
-* @param fn TriggerFunction
+* BeforeInsertOrUpdateTrigger: Agrega el mismo trigger del modelo (old, new) antes de insertar y antes de actualizar.
+* @param fn TriggerFunctionTx
+* @return *Model
 **/
 func (s *Model) BeforeInsertOrUpdateTrigger(fn TriggerFunctionTx) *Model {
 	s.beforeInsertTrigger = append(s.beforeInsertTrigger, fn)

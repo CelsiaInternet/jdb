@@ -6,7 +6,7 @@ type Index struct {
 }
 
 /**
-* newIndex
+* newIndex: Crea la definicion de un indice sobre la columna dada (sorted no lo usa el DDL).
 * @param col *Column, sorted bool
 * @return *Index
 **/

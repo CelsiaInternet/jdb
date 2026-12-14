@@ -28,9 +28,9 @@ var (
 )
 
 /**
-* Load: Returns the existing Authorization singleton or creates one if it does not exist.
-* @param db *jdb.DB, schema string, name string
-* @return *Authorization, error
+* Load: Crea el singleton de autorización con Define si aún no existe y lo registra como store de elvis/middleware.
+* @param db *jdb.DB, schema string
+* @return error
 **/
 func Load(db *jdb.DB, schema string) error {
 	if auth != nil {
@@ -48,8 +48,8 @@ func Load(db *jdb.DB, schema string) error {
 }
 
 /**
-* Define: Creates and initializes a new Authorization instance with its schema and model.
-* @param db *jdb.DB, schema string, name string
+* Define: Carga la caché y define e inicializa el modelo authorizations (project_id, profile_id, method, path); rechaza insertar uno repetido.
+* @param db *jdb.DB, schema string
 * @return *Authorization, error
 **/
 func Define(db *jdb.DB, schema string) (*Authorization, error) {
@@ -106,7 +106,7 @@ func Define(db *jdb.DB, schema string) (*Authorization, error) {
 }
 
 /**
-* Author: Checks whether a profile is authorized to access a given method and path within a project.
+* Author: Indica si existe el permiso del perfil sobre method y path en el proyecto; guarda el resultado en la caché dt.
 * @param projectId string, profileId string, method string, path string
 * @return bool, error
 **/
@@ -132,7 +132,7 @@ func (s *Authorization) Author(projectId, profileId, method, path string) (bool,
 }
 
 /**
-* RemoveAuthor: Removes the authorization for a profile to access a given method and path within a project.
+* RemoveAuthor: Borra el permiso del perfil sobre method y path, lo quita de la caché dt y publica EVENT_DEL_AUTHORIZATION.
 * @param projectId string, profileId string, method string, path string
 * @return error
 **/
@@ -155,7 +155,7 @@ func (s *Authorization) RemoveAuthor(projectId, profileId, method, path string) 
 }
 
 /**
-* SetAuthor: Grants a profile authorization to access a given method and path within a project.
+* SetAuthor: Inserta el permiso del perfil sobre method y path (ErrorInsert si ya existe) y lo quita de la caché dt.
 * @param projectId string, profileId string, method string, path string
 * @return error
 **/
@@ -191,7 +191,7 @@ func (s *Authorization) SetAuthor(projectId, profileId, method, path string) err
 }
 
 /**
-* SetPath: Registers a method and path as a known authorization endpoint.
+* SetPath: Registra method y path con proyecto y perfil vacíos; ignora ErrorInsert si ya existían.
 * @param method string, path string
 * @return error
 **/
@@ -205,7 +205,7 @@ func (s *Authorization) SetPath(method, path string) error {
 }
 
 /**
-* RemovePath: Removes a method and path from the known authorization endpoints.
+* RemovePath: Borra todos los permisos de method y path, de cualquier proyecto y perfil.
 * @param method string, path string
 * @return error
 **/
@@ -222,7 +222,7 @@ func (s *Authorization) RemovePath(method, path string) error {
 }
 
 /**
-* Query: Executes an authorization query and returns the result.
+* Query: Ejecuta una consulta JSON (Ql.Query) sobre el modelo de autorizaciones.
 * @param query et.Json
 * @return et.Json, error
 **/

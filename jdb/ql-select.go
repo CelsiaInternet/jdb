@@ -7,7 +7,7 @@ import (
 )
 
 /**
-* getField
+* getField: Resuelve un nombre a campo en los froms de la consulta (columna, atributo o ruta JSON); nil si no existe.
 * @param name string
 * @return *Field
 **/
@@ -16,7 +16,8 @@ func (s *Ql) getField(name string) *Field {
 }
 
 /**
-* setSelect
+* setSelectField: Agrega un campo a la consulta segun su tipo: columna o atributo al select, rollup, relacion o detalle a lo que
+* se resuelve por fila, y calc a CalcFunction (que hoy nunca se ejecuta). nil se ignora.
 * @param field *Field
 * @return *Ql
 **/
@@ -95,7 +96,8 @@ func (s *Ql) AddRollups(rollups ...*Rollup) *Ql {
 }
 
 /**
-* Select
+* Select: Agrega campos al select (nombres, Column, Field, Agregation o las llaves de un objeto) y deja el tipo Select;
+* los nombres que no resuelven se ignoran.
 * @param fields ...interface{}
 * @return *Ql
 **/
@@ -140,7 +142,7 @@ func (s *Ql) Select(fields ...interface{}) *Ql {
 }
 
 /**
-* Data
+* Data: Como Select, pero deja el tipo Source: el resultado parte del JSON de la columna fuente.
 * @param fields ...interface{}
 * @return *Ql
 **/
@@ -151,7 +153,7 @@ func (s *Ql) Data(fields ...interface{}) *Ql {
 }
 
 /**
-* Detail
+* Detail: Agrega al resultado los campos de relacion, calc o rollup dados por nombre o *Column; los demas se ignoran.
 * @param fields ...interface{}
 * @return *Ql
 **/
@@ -180,7 +182,7 @@ func (s *Ql) Detail(fields ...interface{}) *Ql {
 }
 
 /**
-* Hidden
+* Hidden: Marca columnas que no salen en el select por defecto (DefaultFields).
 * @param fields ...string
 * @return *Ql
 **/
@@ -189,8 +191,7 @@ func (s *Ql) Hidden(fields ...string) *Ql {
 }
 
 /**
-* isHiddenName: Indica si name resuelve a un campo oculto (DefineHidden, idx, jdbid o una ruta JSON dentro de
-* una columna oculta).
+* isHiddenName: Indica si name resuelve a un campo oculto (DefineHidden, idx, jdbid o una ruta JSON dentro de una columna oculta).
 * @param name string
 * @return bool
 **/
@@ -217,8 +218,8 @@ func (s *Ql) visibleNames(names []string) []string {
 }
 
 /**
-* visibleSelects: Quita de los selects que llegan en JSON los nombres de campos ocultos, como si no existieran
-* (un nombre desconocido ya se ignora). El Select/Data fluido no pasa por aqui y si los devuelve.
+* visibleSelects: Quita de los selects que llegan en JSON los nombres de campos ocultos, como si no existieran.
+* El Select/Data fluido no pasa por aqui y si los devuelve.
 * @param fields []interface{}
 * @return []interface{}
 **/
@@ -261,7 +262,7 @@ func (s *Ql) visibleSelectKeys(fields map[string]interface{}) et.Json {
 }
 
 /**
-* setSelects: Aplica el select de Ql.Query (JSON); las columnas ocultas se ignoran (visibleSelects).
+* setSelects: Aplica el select de Ql.Query (JSON) sin los campos ocultos: Data si el modelo tiene columna fuente, si no Select.
 * @param fields ...interface{}
 * @return *Ql
 **/
@@ -288,8 +289,8 @@ func (s *Ql) setSelects(fields ...interface{}) *Ql {
 }
 
 /**
-* setHidden
-* @param columns ...*Column
+* setHidden: Agrega nombres a la lista de columnas ocultas de la consulta.
+* @param columns ...string
 * @return *Ql
 **/
 func (s *Ql) setHidden(columns ...string) *Ql {
@@ -299,7 +300,7 @@ func (s *Ql) setHidden(columns ...string) *Ql {
 }
 
 /**
-* getSelects
+* getSelects: Nombres (con alias) de los campos y agregaciones del select.
 * @return []string
 **/
 func (s *Ql) getSelects() []string {

@@ -63,7 +63,7 @@ items, err := Blacklist.Delete(jdb.KEY).Eq(id).Exec()
 - **`First(n)` devuelve el elemento en la posición n**, no las primeras n filas (fuera de rango, un `et.Item` vacío). No existen `Limit(n)` ni `Offset(n)`.
 - Transacciones: `tx, err := db.Begin()`, las variantes `ExecTx(tx)`, `AllTx(tx)`, `OneTx(tx)`, `ItExistsTx(tx)` y al final `return tx.End(err)` (revierte con error, confirma sin él). El `*jdb.Tx` también llega a los hooks: dentro de un hook, usa siempre el `tx` recibido para que la escritura quede en la misma transacción.
 - Sin filas, `One()` y los comandos devuelven `Ok == false` **sin error**. `jdb.ErrNotFound`, `jdb.ErrNotInserted` y los demás `ErrNot*` no los devuelve jdb: devuélvelos tú desde un hook y compáralos después.
-- Listados desde JSON: `jdb.RunQuery(model, query)` con `wheres`, `search` (texto), `selects`, `order_by`, `page` y `rows` (100 por defecto, máximo 1000). Ver `jsql.md` del repo jdb.
+- Listados desde JSON: `jdb.RunQuery(model, query)` con `wheres`, `search` (texto), `selects`, `order_by`, `page` y `rows` (por defecto y máximo `QUERY_MAX_LIMIT`, 100; ajustable con `jdb.SetQueryLimit(n)`; `limit` ya no es alias). Ver `jsql.md` del repo jdb.
 - Un nombre de campo que no resuelve se convierte en **literal de texto** (`'age'`), no en columna: escribe los nombres exactos. Rutas JSON: `_data.a.b` o `_data->'a'->>'b'`.
 - `Ql` y `Command` son builders mutables: crea uno nuevo por consulta y no lo reutilices después de ejecutarlo.
 - Los valores de WHERE se incrustan en el SQL como literales escapados (no son argumentos enlazados): nunca pases datos del usuario a `CALC(…)`, al valor string de una agregación (es SQL crudo) ni como nombre de campo, schema, modelo o atributo.
@@ -84,7 +84,7 @@ Verificados en jdb v1.0.115 (2026-11-17); panics, `ModelCommand`, `limit` de `Ql
 | `Bulk` devuelve solo la última fila | Si necesitas todas, inserta una por una dentro de una transacción. |
 | `DB_RECORD_LIMIT` no limita nada | Pagina siempre con `List` o `Rows`. |
 | `From(<nombre desconocido>)` no falla al crearse: la consulta da `Database is required` al ejecutarse | Valida el nombre o pasa el `*Model`. |
-| En la consulta JSON (`Ql.Query`), `limit: 0` no tiene tope y `page` con `limit: 0` no trae filas; `count` de la respuesta son las filas devueltas, no el total | Usa `limit > 1` (primeras n filas, respeta `page`, máximo 1000) o `RunQuery` si necesitas el total. |
+| En la consulta JSON (`Ql.Query`), `limit: 0` no tiene tope y `page` con `limit: 0` no trae filas; `count` de la respuesta son las filas devueltas, no el total | Usa `limit > 1` (primeras n filas, respeta `page`, máximo `QUERY_MAX_LIMIT`) o `RunQuery` si necesitas el total. |
 | Postgres no enlaza los valores (`$n`) | No pases entrada de un cliente a `CALC`, a una agregación ni como nombre de campo. Los nombres de schema, tabla, columna y atributo ya van escapados (un nombre fuera de `^[A-Za-z_][A-Za-z0-9_]*$` solo genera un aviso), pero valida igual los que vengan de un cliente. |
 | Postgres: `Where` sobre un atributo usa `COALESCE(...)` y no aprovecha su índice; `DefineIndex` sobre un atributo no crea índice | Para buscar por atributo con índice, usa `DefineSearch` o una columna real. |
 | `like`/`search` no escapan `%` ni `_` | Si el valor viene de un cliente y debe ser literal, escápalos tú. |

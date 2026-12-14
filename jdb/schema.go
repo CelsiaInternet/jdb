@@ -22,7 +22,7 @@ type Schema struct {
 }
 
 /**
-* NewSchema
+* NewSchema: Devuelve el schema con ese nombre si ya existe en la BD; si no, lo crea, lo registra y avisa si el nombre no es simple.
 * @param db *DB, name string
 * @return *Schema
 **/
@@ -49,7 +49,7 @@ func NewSchema(db *DB, name string) *Schema {
 }
 
 /**
-* AddModel
+* addModel: Registra el modelo en la BD y en el schema si aun no esta (por nombre).
 * @param model *Model
 **/
 func (s *Schema) addModel(model *Model) {
@@ -65,7 +65,7 @@ func (s *Schema) addModel(model *Model) {
 }
 
 /**
-* DropModel
+* dropModel: Quita el modelo (por nombre) de la BD y del schema; no toca la tabla.
 * @param model *Model
 **/
 func (s *Schema) dropModel(model *Model) {
@@ -81,7 +81,7 @@ func (s *Schema) dropModel(model *Model) {
 }
 
 /**
-* Serialize
+* serialize: Serializa el schema a JSON.
 * @return []byte, error
 **/
 func (s *Schema) serialize() ([]byte, error) {
@@ -94,7 +94,7 @@ func (s *Schema) serialize() ([]byte, error) {
 }
 
 /**
-* Describe
+* Describe: Devuelve la definicion del schema con kind "schema" y la descripcion de sus modelos.
 * @return et.Json
 **/
 func (s *Schema) Describe() et.Json {
@@ -121,7 +121,7 @@ func (s *Schema) Describe() et.Json {
 }
 
 /**
-* GetModel
+* GetModel: Devuelve el modelo del schema con ese nombre, o nil.
 * @param name string
 * @return *Model
 **/

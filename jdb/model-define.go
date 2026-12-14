@@ -8,8 +8,9 @@ import (
 )
 
 /**
-* defineColumnIdx
-* @param name string, typeData TypeData
+* defineColumnIdx: Columna fisica name en la posicion idx (-1 al final); si ya existe la devuelve. Avisa si el nombre no es un
+* identificador simple.
+* @param name string, typeData TypeData, idx int
 * @return *Column
 **/
 func (s *Model) defineColumnIdx(name string, typeData TypeData, idx int) *Column {
@@ -30,7 +31,7 @@ func (s *Model) defineColumnIdx(name string, typeData TypeData, idx int) *Column
 }
 
 /**
-* defineColumn
+* defineColumn: Columna fisica name antes de las columnas de sistema (source, llave primaria, estado o proyecto); si existe la devuelve.
 * @param name string, typeData TypeData
 * @return *Column
 **/
@@ -49,7 +50,8 @@ func (s *Model) defineColumn(name string, typeData TypeData) *Column {
 }
 
 /**
-* defineIndex
+* defineIndex: Agrega un indice "<modelo>_<columna>_idx" por cada columna o atributo existente; los nombres desconocidos se ignoran.
+* sort se guarda en el indice pero el DDL no lo usa.
 * @param sort bool, colums []string
 * @return *Model
 **/
@@ -71,7 +73,7 @@ func (s *Model) defineIndex(sort bool, colums []string) *Model {
 }
 
 /**
-* defineUnique
+* defineUnique: Marca como unicas las columnas existentes (nombre "<modelo>_<columna>_idx"); los nombres desconocidos se ignoran.
 * @param colums []string
 * @return *Model
 **/
@@ -90,7 +92,7 @@ func (s *Model) defineUnique(colums []string) *Model {
 }
 
 /**
-* definePrimaryKey
+* definePrimaryKey: Agrega las columnas existentes a la llave primaria y las marca requeridas; los nombres desconocidos se ignoran.
 * @param primaryKeys []string
 * @return *Model
 **/
@@ -107,8 +109,8 @@ func (s *Model) definePrimaryKey(primaryKeys []string) *Model {
 }
 
 /**
-* defineForeignKey
-* @param fks map[string]string, withName string, onDeleteCascade, onUpdateCascade bool
+* defineForeignKey: Llave foranea "<modelo>_<with>_fk" hacia el modelo withName con fks (local -> destino); nil si withName no esta registrado.
+* @param fks map[string]string, withName string, onDeleteCascade bool, onUpdateCascade bool
 * @return *Relation
 **/
 func (s *Model) defineForeignKey(fks map[string]string, withName string, onDeleteCascade, onUpdateCascade bool) *Relation {
@@ -132,7 +134,7 @@ func (s *Model) defineForeignKey(fks map[string]string, withName string, onDelet
 }
 
 /**
-* defineIndexField
+* defineIndexField: Columna oculta de indice (cf.Index); un BeforeDelete del modelo le asigna un ULID nuevo. Si ya existe la devuelve.
 * @return *Column
 **/
 func (s *Model) defineIndexField() *Column {
@@ -152,7 +154,7 @@ func (s *Model) defineIndexField() *Column {
 }
 
 /**
-* defineSource
+* defineSource: Columna JSON source con el nombre dado, al final y con indice; si el modelo ya tiene source la devuelve.
 * @param name string
 * @return *Column
 **/
@@ -169,7 +171,7 @@ func (s *Model) defineSource(name string) *Column {
 }
 
 /**
-* defineSourceField
+* defineSourceField: Columna JSON source con el nombre por defecto (cf.Source); si ya existe la devuelve.
 * @return *Column
 **/
 func (s *Model) defineSourceField() *Column {
@@ -181,7 +183,7 @@ func (s *Model) defineSourceField() *Column {
 }
 
 /**
-* defineAtribute
+* defineAtribute: Atributo name (llave dentro de la columna source, que crea si falta) con su tipo de dato.
 * @param name string, typeData TypeData
 * @return *Column
 **/
@@ -194,7 +196,7 @@ func (s *Model) defineAtribute(name string, typeData TypeData) *Column {
 }
 
 /**
-* defineCreatedAtField
+* defineCreatedAtField: Columna de fecha de creacion (cf.CreatedAt) con indice.
 * @return *Column
 **/
 func (s *Model) defineCreatedAtField() *Column {
@@ -206,7 +208,7 @@ func (s *Model) defineCreatedAtField() *Column {
 }
 
 /**
-* defineUpdatedAtField
+* defineUpdatedAtField: Columna de fecha de actualizacion (cf.UpdatedAt) con indice.
 * @return *Column
 **/
 func (s *Model) defineUpdatedAtField() *Column {
@@ -218,7 +220,7 @@ func (s *Model) defineUpdatedAtField() *Column {
 }
 
 /**
-* defineProjectField
+* defineProjectField: Columna de proyecto (cf.ProjectId) con indice.
 * @return *Column
 **/
 func (s *Model) defineProjectField() *Column {
@@ -230,7 +232,7 @@ func (s *Model) defineProjectField() *Column {
 }
 
 /**
-* defineStatusField
+* defineStatusField: Columna de estado (cf.StatusId) con indice.
 * @return *Column
 **/
 func (s *Model) defineStatusField() *Column {
@@ -242,7 +244,7 @@ func (s *Model) defineStatusField() *Column {
 }
 
 /**
-* definePrimaryKeyField
+* definePrimaryKeyField: Columna de llave (cf.Key) como llave primaria.
 * @return *Column
 **/
 func (s *Model) definePrimaryKeyField() *Column {
@@ -253,7 +255,7 @@ func (s *Model) definePrimaryKeyField() *Column {
 }
 
 /**
-* defineSystemKeyField
+* defineSystemKeyField: Columna oculta de llave de sistema (cf.SystemId) con indice.
 * @return *Column
 **/
 func (s *Model) defineSystemKeyField() *Column {
@@ -266,7 +268,7 @@ func (s *Model) defineSystemKeyField() *Column {
 }
 
 /**
-* defineHidden
+* defineHidden: Marca como ocultas las columnas existentes; los nombres desconocidos se ignoran.
 * @param colums []string
 * @return *Model
 **/
@@ -282,7 +284,7 @@ func (s *Model) defineHidden(colums []string) *Model {
 }
 
 /**
-* defineRequired
+* defineRequired: Marca como requeridas las columnas existentes; los nombres desconocidos se ignoran.
 * @param colums []string
 * @return *Model
 **/
@@ -298,8 +300,9 @@ func (s *Model) defineRequired(colums []string) *Model {
 }
 
 /**
-* defineRelation
-* @param name, withName string, fks map[string]string, limit int
+* defineRelation: Columna virtual name (TpRelatedTo) y llave foranea en cascada hacia withName; nil si withName no esta registrado.
+* limit no se usa.
+* @param name string, withName string, fks map[string]string, limit int
 * @return *Relation
 **/
 func (s *Model) defineRelation(name, withName string, fks map[string]string, limit int) *Relation {
@@ -316,8 +319,8 @@ func (s *Model) defineRelation(name, withName string, fks map[string]string, lim
 }
 
 /**
-* defineRollup
-* @param name, rollupFrom string, fks map[string]string, fields []string, showRollup ShowRollup
+* defineRollup: Rollup name hacia el modelo withName (NewRollup + AddRollup); nil si withName no esta registrado.
+* @param name string, withName string, fks map[string]string, fields []string, showRollup ShowRollup
 * @return *Rollup
 **/
 func (s *Model) defineRollup(name, withName string, fks map[string]string, fields []string, showRollup ShowRollup) *Rollup {
@@ -333,7 +336,7 @@ func (s *Model) defineRollup(name, withName string, fks map[string]string, field
 
 /**
 * AddRollup: Agrega al modelo un rollup ya armado (NewRollup, con sus Wheres) como columna virtual; reemplaza el de igual nombre.
-* Se puede llamar con el modelo en uso: sirve para rollups definidos en datos que cambian con el servicio arriba.
+* Se puede llamar con el modelo en uso (rollups definidos en datos); nil no hace nada.
 * @param rollup *Rollup
 **/
 func (s *Model) AddRollup(rollup *Rollup) {
@@ -352,7 +355,8 @@ func (s *Model) AddRollup(rollup *Rollup) {
 }
 
 /**
-* defineDetail
+* defineDetail: Columna virtual de detalle name y modelo "<modelo>_<name>" (lo crea con llave y fks como llave primaria si no
+* existe) con llave foranea en cascada hacia este; devuelve el modelo de detalle.
 * @param name string, fks map[string]string, limit int
 * @return *Model
 **/
@@ -377,7 +381,7 @@ func (s *Model) defineDetail(name string, fks map[string]string, limit int) *Mod
 }
 
 /**
-* defineModel
+* defineModel: Define las columnas estandar: creado, actualizado, estado, llave primaria, source, llave de sistema e indice.
 * @return *Model
 **/
 func (s *Model) defineModel() *Model {
@@ -393,7 +397,7 @@ func (s *Model) defineModel() *Model {
 }
 
 /**
-* defineProjectModel
+* defineProjectModel: Como defineModel, mas la columna de proyecto.
 * @return *Model
 **/
 func (s *Model) defineProjectModel() *Model {
@@ -410,7 +414,8 @@ func (s *Model) defineProjectModel() *Model {
 }
 
 /**
-* DefineIntegrity
+* DefineIntegrity: Marca el modelo como Integrity: no acepta atributos que no esten declarados.
+* @return *Model
 **/
 func (s *Model) DefineIntegrity() *Model {
 	s.Integrity = true
@@ -418,7 +423,7 @@ func (s *Model) DefineIntegrity() *Model {
 }
 
 /**
-* DefineColumn
+* DefineColumn: Columna fisica name antes de las columnas de sistema; si existe la devuelve.
 * @param name string, typeData TypeData
 * @return *Column
 **/
@@ -427,8 +432,8 @@ func (s *Model) DefineColumn(name string, typeData TypeData) *Column {
 }
 
 /**
-* DefineIndex
-* @param sort bool, colums []string
+* DefineIndex: Agrega un indice por cada columna o atributo existente; sort no lo usa el DDL.
+* @param sort bool, colums ...string
 * @return *Model
 **/
 func (s *Model) DefineIndex(sort bool, colums ...string) *Model {
@@ -436,7 +441,7 @@ func (s *Model) DefineIndex(sort bool, colums ...string) *Model {
 }
 
 /**
-* DefineUnique
+* DefineUnique: Marca como unicas las columnas existentes; los nombres desconocidos se ignoran.
 * @param colums ...string
 * @return *Model
 **/
@@ -445,7 +450,7 @@ func (s *Model) DefineUnique(colums ...string) *Model {
 }
 
 /**
-* DefinePrimaryKey
+* DefinePrimaryKey: Agrega las columnas existentes a la llave primaria y las marca requeridas.
 * @param colums ...string
 * @return *Model
 **/
@@ -454,7 +459,7 @@ func (s *Model) DefinePrimaryKey(colums ...string) *Model {
 }
 
 /**
-* DefinePrimaryKeyField
+* DefinePrimaryKeyField: Columna de llave (cf.Key) como llave primaria.
 * @return *Model
 **/
 func (s *Model) DefinePrimaryKeyField() *Model {
@@ -463,8 +468,8 @@ func (s *Model) DefinePrimaryKeyField() *Model {
 }
 
 /**
-* DefineForeignKey
-* @param fks map[string]string, withName string, onDeleteCascade, onUpdateCascade bool
+* DefineForeignKey: Llave foranea hacia el modelo withName con fks (local -> destino); no hace nada si withName no esta registrado.
+* @param fks map[string]string, withName string, onDeleteCascade bool, onUpdateCascade bool
 * @return *Model
 **/
 func (s *Model) DefineForeignKey(fks map[string]string, withName string, onDeleteCascade, onUpdateCascade bool) *Model {
@@ -473,7 +478,7 @@ func (s *Model) DefineForeignKey(fks map[string]string, withName string, onDelet
 }
 
 /**
-* DefineSource
+* DefineSource: Columna JSON source con el nombre dado; si el modelo ya tiene source la devuelve.
 * @param name string
 * @return *Column
 **/
@@ -482,7 +487,7 @@ func (s *Model) DefineSource(name string) *Column {
 }
 
 /**
-* DefineSourceField
+* DefineSourceField: Columna JSON source con el nombre por defecto (cf.Source).
 * @return *Column
 **/
 func (s *Model) DefineSourceField() *Column {
@@ -490,7 +495,7 @@ func (s *Model) DefineSourceField() *Column {
 }
 
 /**
-* DefineIndexField
+* DefineIndexField: Columna oculta de indice (cf.Index).
 * @return *Column
 **/
 func (s *Model) DefineIndexField() *Column {
@@ -498,7 +503,7 @@ func (s *Model) DefineIndexField() *Column {
 }
 
 /**
-* DefineAtribute
+* DefineAtribute: Atributo name dentro de la columna source (la crea si falta).
 * @param name string, typeData TypeData
 * @return *Column
 **/
@@ -507,7 +512,7 @@ func (s *Model) DefineAtribute(name string, typeData TypeData) *Column {
 }
 
 /**
-* DefineCreatedAtField
+* DefineCreatedAtField: Columna de fecha de creacion con indice.
 * @return *Column
 **/
 func (s *Model) DefineCreatedAtField() *Column {
@@ -515,7 +520,7 @@ func (s *Model) DefineCreatedAtField() *Column {
 }
 
 /**
-* DefineUpdatedAtField
+* DefineUpdatedAtField: Columna de fecha de actualizacion con indice.
 * @return *Column
 **/
 func (s *Model) DefineUpdatedAtField() *Column {
@@ -523,7 +528,7 @@ func (s *Model) DefineUpdatedAtField() *Column {
 }
 
 /**
-* DefineStatusField
+* DefineStatusField: Columna de estado con indice.
 * @return *Column
 **/
 func (s *Model) DefineStatusField() *Column {
@@ -531,7 +536,7 @@ func (s *Model) DefineStatusField() *Column {
 }
 
 /**
-* DefineSystemKeyField
+* DefineSystemKeyField: Columna oculta de llave de sistema con indice.
 * @return *Column
 **/
 func (s *Model) DefineSystemKeyField() *Column {
@@ -539,7 +544,7 @@ func (s *Model) DefineSystemKeyField() *Column {
 }
 
 /**
-* DefineProjectField
+* DefineProjectField: Columna de proyecto con indice.
 * @return *Column
 **/
 func (s *Model) DefineProjectField() *Column {
@@ -547,7 +552,8 @@ func (s *Model) DefineProjectField() *Column {
 }
 
 /**
-* DefineHidden
+* DefineHidden: Marca columnas como ocultas: no salen en consultas sin select ni en las JSON (un atributo oculto si
+* sale dentro de source sin select); el API fluido las devuelve si se piden por nombre.
 * @param colums ...string
 * @return *Model
 **/
@@ -557,7 +563,7 @@ func (s *Model) DefineHidden(colums ...string) *Model {
 }
 
 /**
-* DefineRequired
+* DefineRequired: Marca como requeridas las columnas existentes (CheckRequired).
 * @param colums ...string
 * @return *Model
 **/
@@ -567,26 +573,26 @@ func (s *Model) DefineRequired(colums ...string) *Model {
 }
 
 /**
-* DefineRelation
-* @param name, withName string, fks map[string]string, limit int
-* @return *Model
+* DefineRelation: Columna virtual name y llave foranea en cascada hacia withName; nil si withName no esta registrado. limit no se usa.
+* @param name string, withName string, fks map[string]string, limit int
+* @return *Relation
 **/
 func (s *Model) DefineRelation(name, withName string, fks map[string]string, limit int) *Relation {
 	return s.defineRelation(name, withName, fks, limit)
 }
 
 /**
-* DefineRollup
-* @param name, withName string, fks map[string]string, fields []string
-* @return *Model
+* DefineRollup: Rollup name que trae fields de withName por fks y los muestra como atributos; nil si withName no esta registrado.
+* @param name string, withName string, fks map[string]string, fields []string
+* @return *Rollup
 **/
 func (s *Model) DefineRollup(name, withName string, fks map[string]string, fields []string) *Rollup {
 	return s.defineRollup(name, withName, fks, fields, ShowAtrib)
 }
 
 /**
-* DefineObject
-* @param name, rollupFrom string, fks map[string]string, field string
+* DefineObject: Rollup name que trae fields de withName por fks y los muestra como objeto; no hace nada si withName no esta registrado.
+* @param name string, withName string, fks map[string]string, fields []string
 * @return *Model
 **/
 func (s *Model) DefineObject(name, withName string, fks map[string]string, fields []string) *Model {
@@ -595,7 +601,7 @@ func (s *Model) DefineObject(name, withName string, fks map[string]string, field
 }
 
 /**
-* DefineDetail
+* DefineDetail: Columna de detalle name y su modelo "<modelo>_<name>" (lo crea si falta); devuelve el modelo de detalle.
 * @param name string, fks map[string]string, limit int
 * @return *Model
 **/
@@ -604,7 +610,7 @@ func (s *Model) DefineDetail(name string, fks map[string]string, limit int) *Mod
 }
 
 /**
-* DefineModel
+* DefineModel: Define las columnas estandar: creado, actualizado, estado, llave primaria, source, llave de sistema e indice.
 * @return *Model
 **/
 func (s *Model) DefineModel() *Model {
@@ -612,7 +618,7 @@ func (s *Model) DefineModel() *Model {
 }
 
 /**
-* DefineProjectModel
+* DefineProjectModel: Como DefineModel, mas la columna de proyecto.
 * @return *Model
 **/
 func (s *Model) DefineProjectModel() *Model {
@@ -620,9 +626,10 @@ func (s *Model) DefineProjectModel() *Model {
 }
 
 /**
-* DefineCalc
-* @param name string, fn DataFunctionTx
-* @return Model
+* DefineCalc: Columna calculada name con su funcion (CalcFunction); si la columna ya existe no hace nada. Defecto: la funcion
+* nunca se ejecuta en las consultas.
+* @param name string, fn DataFunction
+* @return *Model
 **/
 func (s *Model) DefineCalc(name string, fn DataFunction) *Model {
 	result := s.getColumn(name)
@@ -636,6 +643,11 @@ func (s *Model) DefineCalc(name string, fn DataFunction) *Model {
 	return s
 }
 
+/**
+* DefineCalcTx: Columna calculada name con su funcion transaccional (CalcFunctionTx); si existe no hace nada. Defecto: nunca se ejecuta.
+* @param name string, fn DataFunctionTx
+* @return *Model
+**/
 func (s *Model) DefineCalcTx(name string, fn DataFunctionTx) *Model {
 	result := s.getColumn(name)
 	if result != nil {

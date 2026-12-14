@@ -16,6 +16,10 @@ type QlFrom struct {
 	As string
 }
 
+/**
+* ToJson: Describe el from en JSON: schema y nombre del modelo, y su alias.
+* @return et.Json
+**/
 func (s *QlFrom) ToJson() et.Json {
 	return et.Json{
 		"model": et.Json{
@@ -27,7 +31,7 @@ func (s *QlFrom) ToJson() et.Json {
 }
 
 /**
-* GetFields
+* GetColumnsFields: Campos de las columnas reales (TpColumn) del modelo, con el alias del from; incluye las ocultas.
 * @return []*Field
 **/
 func (s *QlFrom) GetColumnsFields() []*Field {
@@ -45,9 +49,8 @@ func (s *QlFrom) GetColumnsFields() []*Field {
 }
 
 /**
-* DefaultFields: Columnas que trae una consulta sin select explicito: las del primer from menos las
-* ocultas (DefineHidden) y las marcadas con Ql.Hidden. Una columna oculta solo sale si se pide por
-* nombre (Data, Select o selects de jsql).
+* DefaultFields: Columnas que trae una consulta sin select explicito: las del primer from menos las ocultas (DefineHidden)
+* y las marcadas con Ql.Hidden; una columna oculta solo sale si se pide por nombre.
 * @return []*Field
 **/
 func (s *Ql) DefaultFields() []*Field {
@@ -71,7 +74,7 @@ type QlFroms struct {
 }
 
 /**
-* newForms
+* newForms: Crea una lista de froms vacia cuyo primer alias sera A.
 * @return *QlFroms
 **/
 func newForms() *QlFroms {
@@ -82,7 +85,7 @@ func newForms() *QlFroms {
 }
 
 /**
-* ToJson
+* ToJson: Mapa alias -> nombre del modelo de los froms.
 * @return et.Json
 **/
 func (s *QlFroms) ToJson() et.Json {
@@ -94,7 +97,8 @@ func (s *QlFroms) ToJson() et.Json {
 }
 
 /**
-* getField
+* getField: Resuelve un nombre a campo en los froms, con su alias; si no es un campo definido prueba como ruta JSON
+* (_data->'a'->>'b' o _data.a.b). nil si no resuelve.
 * @param name string
 * @return *Field
 **/
@@ -120,7 +124,7 @@ func (s *QlFroms) getField(name string) *Field {
 }
 
 /**
-* add
+* add: Agrega el modelo como from con el siguiente alias (A, B, ...) y lo devuelve.
 * @param m *Model
 * @return *QlFrom
 **/
@@ -138,7 +142,7 @@ func (s *QlFroms) add(m *Model) *QlFrom {
 }
 
 /**
-* getModel
+* getModel: Modelo del from en la posicion idx; panic si idx esta fuera de rango.
 * @param idx int
 * @return *Model
 **/
@@ -151,7 +155,7 @@ func (s *QlFroms) getModel(idx int) *Model {
 }
 
 /**
-* getFrom
+* getFrom: Busca un from por nombre de modelo o alias (ignora un ":alias" en el nombre); nil si no existe.
 * @param name string
 * @return *QlFrom
 **/
@@ -170,7 +174,7 @@ func (s *QlFroms) getFrom(name string) *QlFrom {
 }
 
 /**
-* getFromByIndex
+* getFromByIndex: From en la posicion idx; panic si idx esta fuera de rango.
 * @param idx int
 * @return *QlFrom
 **/
@@ -213,9 +217,8 @@ type Ql struct {
 }
 
 /**
-* From: Inicia una consulta sobre un *Model o sobre el nombre de un modelo registrado.
-* Si el modelo no existe (o es nil) devuelve un Ql sin modelo ni BD: los metodos encadenados no hacen nada util
-* y al ejecutarlo (All, One, Rows, List, Query, ...) devuelve MSG_DATABASE_IS_REQUIRED. Antes hacia panic.
+* From: Inicia una consulta sobre un *Model o el nombre de un modelo registrado. Si no existe (o es nil) devuelve un Ql
+* sin modelo ni BD: los metodos encadenados no hacen nada y al ejecutarlo devuelve MSG_DATABASE_IS_REQUIRED.
 * @param name interface{}
 * @return *Ql
 **/
@@ -271,7 +274,7 @@ func From(name interface{}) *Ql {
 }
 
 /**
-* Describe
+* Describe: Describe la consulta en JSON: from, join, where, group_by, having, order_by, select, limit y sql.
 * @return et.Json
 **/
 func (s *Ql) Describe() et.Json {
@@ -292,6 +295,10 @@ func (s *Ql) Describe() et.Json {
 	}
 }
 
+/**
+* beginTx: Devuelve la transaccion de la consulta; si no tiene, abre una nueva y la guarda.
+* @return *Tx, error
+**/
 func (s *Ql) beginTx() (*Tx, error) {
 	if s.tx != nil {
 		return s.tx, nil
@@ -303,7 +310,7 @@ func (s *Ql) beginTx() (*Tx, error) {
 }
 
 /**
-* Tx
+* Tx: Devuelve la transaccion de la consulta (nil si no se ha ejecutado con una).
 * @return *Tx
 **/
 func (s *Ql) Tx() *Tx {
@@ -311,7 +318,7 @@ func (s *Ql) Tx() *Tx {
 }
 
 /**
-* setDebug
+* setDebug: Activa o desactiva el modo debug de la consulta.
 * @param value bool
 * @return *Ql
 **/
@@ -321,8 +328,7 @@ func (s *Ql) setDebug(value bool) *Ql {
 }
 
 /**
-* Debug
-* @param v bool
+* Debug: Activa el modo debug de la consulta (registra el SQL).
 * @return *Ql
 **/
 func (s *Ql) Debug() *Ql {
@@ -331,7 +337,7 @@ func (s *Ql) Debug() *Ql {
 }
 
 /**
-* GetModel
+* GetModel: Busca un modelo por nombre en la BD de la consulta; nil si la consulta no tiene BD.
 * @param name string
 * @return *Model
 **/

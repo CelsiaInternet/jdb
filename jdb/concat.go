@@ -14,7 +14,7 @@ type Concat struct {
 }
 
 /**
-* NewConcat: Concat con los campos dados; ignora los nil.
+* NewConcat: Crea un Concat con los campos dados; ignora los nil.
 * @param fields ...*Field
 * @return *Concat
 **/
@@ -30,9 +30,8 @@ func NewConcat(fields ...*Field) *Concat {
 }
 
 /**
-* WhereConcat: Agrega una condicion sobre los campos dados unidos con un espacio (Concat). Los
-* nombres que no son campos del modelo se ignoran; si no queda ninguno la condicion igual se agrega
-* (como texto vacio), para que el operador que siga no caiga sobre la condicion anterior.
+* WhereConcat: Agrega una condicion sobre los campos dados unidos con un espacio (Concat); ignora los nombres que no son campos,
+* y si no queda ninguno la condicion igual se agrega (texto vacio) para que el operador siguiente no caiga en la anterior.
 * @param names ...string
 * @return *Ql
 **/
@@ -48,7 +47,7 @@ func (s *Ql) WhereConcat(names ...string) *Ql {
 }
 
 /**
-* WhereConcat: Inicia una consulta del modelo con una condicion sobre varios campos unidos.
+* WhereConcat: Inicia una consulta del modelo con una condicion sobre varios campos unidos (ver Ql.WhereConcat).
 * @param names ...string
 * @return *Ql
 **/

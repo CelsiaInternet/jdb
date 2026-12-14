@@ -5,8 +5,8 @@ import (
 )
 
 /**
-* Insert
-* @param data []et.Json
+* Insert: Crea un comando insert del modelo con una fila; se ejecuta con Exec/ExecTx.
+* @param data et.Json
 * @return *Command
 **/
 func (s *Model) Insert(data et.Json) *Command {
@@ -14,8 +14,8 @@ func (s *Model) Insert(data et.Json) *Command {
 }
 
 /**
-* Update
-* @param data []et.Json
+* Update: Crea un comando update del modelo con los datos dados; las filas se eligen con Where.
+* @param data et.Json
 * @return *Command
 **/
 func (s *Model) Update(data et.Json) *Command {
@@ -23,7 +23,7 @@ func (s *Model) Update(data et.Json) *Command {
 }
 
 /**
-* Delete
+* delete: Crea un comando delete del modelo sin condiciones (lo usan Delete y la validacion de ModelCommand).
 * @return *Command
 **/
 func (s *Model) delete() *Command {
@@ -31,7 +31,7 @@ func (s *Model) delete() *Command {
 }
 
 /**
-* Delete
+* Delete: Crea un comando delete del modelo y abre una condicion sobre el campo val.
 * @param val string
 * @return *Command
 **/
@@ -43,8 +43,8 @@ func (s *Model) Delete(val string) *Command {
 }
 
 /**
-* Upsert
-* @param data []et.Json
+* Upsert: Crea un comando upsert del modelo: inserta o actualiza segun exista el registro por sus llaves primarias.
+* @param data et.Json
 * @return *Command
 **/
 func (s *Model) Upsert(data et.Json) *Command {
@@ -53,7 +53,7 @@ func (s *Model) Upsert(data et.Json) *Command {
 }
 
 /**
-* Bulk
+* Bulk: Crea un comando insert del modelo con varias filas (Result conserva solo la ultima fila).
 * @param data []et.Json
 * @return *Command
 **/

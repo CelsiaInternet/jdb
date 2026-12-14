@@ -12,7 +12,8 @@ import (
 )
 
 /**
-* Connect
+* Connect: Abre y prueba (Ping) la conexión con go-ora usando los *Connection de los parámetros (HostName los reemplaza si viene),
+* configura el pool con DB_MAX_OPEN_CONNS, DB_MAX_IDLE_CONNS, DB_CONN_MAX_LIFETIME y DB_CONN_MAX_IDLE_TIME, y guarda la versión.
 * @param connection jdb.ConnectParams
 * @return *sql.DB, error
 **/
@@ -59,7 +60,8 @@ func (s *Params) Connect(connection jdb.ConnectParams) (*sql.DB, error) {
 }
 
 /**
-* exec: Oracle no acepta varias sentencias en una llamada ni el ";" final.
+* exec: Ejecuta las sentencias una por una (Oracle no acepta varias en una llamada ni el ";" final) y omite las vacías;
+* el error incluye la sentencia que falló.
 * @param isDebug bool, statements ...string
 * @return error
 **/
@@ -87,8 +89,8 @@ func (s *Params) exec(isDebug bool, statements ...string) error {
 }
 
 /**
-* execIndex: como exec, pero ignora ORA-00955 (el nombre ya existe) y ORA-01408 (esas columnas ya
-* tienen índice, p. ej. por la llave primaria): Oracle 19c no tiene CREATE INDEX IF NOT EXISTS.
+* execIndex: Como exec, pero ignora los errores de objeto ya existente (ORA-00955, ORA-01408, ORA-02260, ORA-02261, ORA-02275):
+* Oracle 19c no tiene CREATE INDEX ni ADD CONSTRAINT IF NOT EXISTS.
 * @param isDebug bool, statements ...string
 * @return error
 **/
@@ -104,7 +106,7 @@ func (s *Params) execIndex(isDebug bool, statements ...string) error {
 }
 
 /**
-* isOraError
+* isOraError: Indica si el texto del error contiene alguno de los códigos ORA-.
 * @param err error, codes ...string
 * @return bool
 **/
@@ -124,7 +126,7 @@ func isOraError(err error, codes ...string) bool {
 }
 
 /**
-* existTable
+* existTable: Indica si la tabla existe en user_tables (el nombre se compara tal cual, sin pasar a mayúsculas).
 * @param name string
 * @return bool, error
 **/
@@ -142,7 +144,7 @@ func (s *Params) existTable(name string) (bool, error) {
 }
 
 /**
-* dropTable: Oracle 19c no tiene DROP TABLE IF EXISTS.
+* dropTable: Borra la tabla con CASCADE CONSTRAINTS PURGE solo si existe (Oracle 19c no tiene DROP TABLE IF EXISTS).
 * @param isDebug bool, name string
 * @return error
 **/
@@ -160,7 +162,7 @@ func (s *Params) dropTable(isDebug bool, name string) error {
 }
 
 /**
-* tableColumns: columnas que hoy tiene la tabla en la base.
+* tableColumns: Columnas que hoy tiene la tabla en la base, según user_tab_columns.
 * @param name string
 * @return map[string]bool, error
 **/

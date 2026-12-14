@@ -8,7 +8,8 @@ import (
 )
 
 /**
-* ddlIndex: los atributos se indexan por la misma expresión ->> que usa asField.
+* ddlIndex: Genera el CREATE INDEX IF NOT EXISTS de una columna; un atributo se indexa por la misma
+* expresión `source ->> '$."attr"'` que usa asField.
 * @param model *jdb.Model, name string, col *jdb.Column
 * @return string
 **/
@@ -22,7 +23,7 @@ func ddlIndex(model *jdb.Model, name string, col *jdb.Column) string {
 }
 
 /**
-* ddlUniqueIndex
+* ddlUniqueIndex: Genera el CREATE UNIQUE INDEX IF NOT EXISTS de una columna real; "" si no es TpColumn.
 * @param model *jdb.Model, name string, col *jdb.Column
 * @return string
 **/
@@ -35,7 +36,8 @@ func ddlUniqueIndex(model *jdb.Model, name string, col *jdb.Column) string {
 }
 
 /**
-* ddlTableIndex: índices y únicos; la llave primaria y las foráneas ya van en el CREATE TABLE.
+* ddlTableIndex: Devuelve los CREATE INDEX y CREATE UNIQUE INDEX del modelo ordenados por nombre; la llave
+* primaria y las foráneas ya van en el CREATE TABLE.
 * @param model *jdb.Model
 * @return []string
 **/

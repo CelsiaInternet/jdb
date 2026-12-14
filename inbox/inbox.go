@@ -19,9 +19,9 @@ type Inbox struct {
 var inb *Inbox
 
 /**
-* Load
-* @param db *jdb.DB, schema, name string
-* @return (*Inbox, error)
+* Load: Crea el singleton de inbox con Define si aún no existe; si ya existe no hace nada.
+* @param db *jdb.DB, schema string
+* @return error
 **/
 func Load(db *jdb.DB, schema string) error {
 	if inb != nil {
@@ -38,9 +38,9 @@ func Load(db *jdb.DB, schema string) error {
 }
 
 /**
-* Define
-* @param db *jdb.DB, schema, name string
-* @return (*Inbox, error)
+* Define: Define e inicializa el modelo inboxes (modelo de proyecto con user_id, app_id, kind, code, title, client_id).
+* @param db *jdb.DB, schema string
+* @return *Inbox, error
 **/
 func Define(db *jdb.DB, schema string) (*Inbox, error) {
 	schemaObj, err := defineSchema(db, schema)
@@ -105,7 +105,7 @@ func Define(db *jdb.DB, schema string) (*Inbox, error) {
 }
 
 /**
-* GetInboxesById
+* GetInboxesById: Devuelve el inbox con ese id; usa la caché dt (clave inbox:<id>) antes de consultar la base.
 * @param id string
 * @return et.Item, error
 **/
@@ -128,8 +128,8 @@ func (s *Inbox) GetInboxesById(id string) (et.Item, error) {
 }
 
 /**
-* GetInboxesByCode
-* @param code string
+* GetInboxesByCode: Devuelve el inbox con ese código (filtra solo por code; kind se usa en la clave de caché dt).
+* @param kind string, code string
 * @return et.Item, error
 **/
 func (s *Inbox) GetInboxesByCode(kind, code string) (et.Item, error) {
@@ -151,8 +151,8 @@ func (s *Inbox) GetInboxesByCode(kind, code string) (et.Item, error) {
 }
 
 /**
-* GetInboxesByUserId
-* @param userId, appId, kind, status string, page, limit int
+* GetInboxesByUserId: Lista paginada de inboxes por user_id, app_id y kind, más recientes primero; status no se usa.
+* @param userId string, appId string, kind string, status string, page int, rows int
 * @return et.Items, error
 **/
 func (s *Inbox) GetInboxesByUserId(userId, appId, kind, status string, page, rows int) (et.Items, error) {
@@ -171,8 +171,8 @@ func (s *Inbox) GetInboxesByUserId(userId, appId, kind, status string, page, row
 }
 
 /**
-* GetInboxesByClientId
-* @param clientId, appId, status string, page, rows int
+* GetInboxesByClientId: Lista paginada de inboxes por client_id, más recientes primero; appId y status no se usan.
+* @param clientId string, appId string, status string, page int, rows int
 * @return et.Items, error
 **/
 func (s *Inbox) GetInboxesByClientId(clientId, appId, status string, page, rows int) (et.Items, error) {
@@ -190,7 +190,7 @@ func (s *Inbox) GetInboxesByClientId(clientId, appId, status string, page, rows 
 }
 
 /**
-* GenInboxesCode
+* GenInboxesCode: Genera el siguiente código de la serie services/<projectId> con jdb.GetSeries.
 * @param projectId string
 * @return string, error
 **/
@@ -204,8 +204,8 @@ func (s *Inbox) GenInboxesCode(projectId string) (string, error) {
 }
 
 /**
-* UpsertInboxes
-* @param projectId, id string, userId, appId, kind string, data et.Json, createdBy string
+* UpsertInboxes: Valida los campos requeridos y crea o actualiza el inbox (Upsert), mapeando data.status a _status; invalida la caché dt.
+* @param projectId string, id string, clientId string, appId string, kind string, data et.Json, userId string
 * @return et.Item, error
 **/
 func (s *Inbox) UpsertInboxes(projectId, id, clientId, appId, kind string, data et.Json, userId string) (et.Item, error) {
@@ -300,8 +300,8 @@ func (s *Inbox) UpsertInboxes(projectId, id, clientId, appId, kind string, data 
 }
 
 /**
-* StateInboxes
-* @param id, status, userId string
+* StateInboxes: Cambia el _status del inbox si es distinto del actual e invalida la caché dt; devuelve Ok y un mensaje.
+* @param id string, status string, userId string
 * @return et.Item, error
 **/
 func (s *Inbox) StateInboxes(id, status, userId string) (et.Item, error) {
@@ -347,7 +347,7 @@ func (s *Inbox) StateInboxes(id, status, userId string) (et.Item, error) {
 }
 
 /**
-* QueryInboxes
+* QueryInboxes: Ejecuta una consulta JSON (Ql.Query) sobre el modelo de inboxes.
 * @param query et.Json
 * @return interface{}, error
 **/

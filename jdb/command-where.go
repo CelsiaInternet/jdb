@@ -7,8 +7,8 @@ import (
 )
 
 /**
-* Where
-* @param field string
+* Where: Abre una condicion del comando; el nombre se resuelve a campo y, si no resuelve, queda como literal de texto.
+* @param val string
 * @return *Command
 **/
 func (s *Command) Where(val string) *Command {
@@ -18,7 +18,7 @@ func (s *Command) Where(val string) *Command {
 }
 
 /**
-* And
+* And: Abre una condicion unida con AND; el nombre se resuelve a campo y, si no resuelve, queda como literal de texto.
 * @param val string
 * @return *Command
 **/
@@ -29,8 +29,8 @@ func (s *Command) And(val string) *Command {
 }
 
 /**
-* And
-* @param fval string
+* Or: Abre una condicion unida con OR; el nombre se resuelve a campo y, si no resuelve, queda como literal de texto.
+* @param val string
 * @return *Command
 **/
 func (s *Command) Or(val string) *Command {
@@ -40,7 +40,7 @@ func (s *Command) Or(val string) *Command {
 }
 
 /**
-* Eq
+* Eq: Completa la ultima condicion con el operador igual.
 * @param val interface{}
 * @return *Command
 **/
@@ -51,7 +51,7 @@ func (s *Command) Eq(val interface{}) *Command {
 }
 
 /**
-* Neg
+* Neg: Completa la ultima condicion con el operador distinto.
 * @param val interface{}
 * @return *Command
 **/
@@ -62,7 +62,7 @@ func (s *Command) Neg(val interface{}) *Command {
 }
 
 /**
-* In
+* In: Completa la ultima condicion con IN sobre los valores dados.
 * @param val ...any
 * @return *Command
 **/
@@ -73,7 +73,7 @@ func (s *Command) In(val ...any) *Command {
 }
 
 /**
-* NotIn
+* NotIn: Completa la ultima condicion con NOT IN sobre los valores dados.
 * @param val ...any
 * @return *Command
 **/
@@ -84,7 +84,7 @@ func (s *Command) NotIn(val ...any) *Command {
 }
 
 /**
-* Like
+* Like: Completa la ultima condicion con el operador LIKE.
 * @param val interface{}
 * @return *Command
 **/
@@ -95,7 +95,7 @@ func (s *Command) Like(val interface{}) *Command {
 }
 
 /**
-* More
+* More: Completa la ultima condicion con el operador mayor que.
 * @param val interface{}
 * @return *Command
 **/
@@ -106,7 +106,7 @@ func (s *Command) More(val interface{}) *Command {
 }
 
 /**
-* Less
+* Less: Completa la ultima condicion con el operador menor que.
 * @param val interface{}
 * @return *Command
 **/
@@ -117,7 +117,7 @@ func (s *Command) Less(val interface{}) *Command {
 }
 
 /**
-* MoreEq
+* MoreEq: Completa la ultima condicion con el operador mayor o igual.
 * @param val interface{}
 * @return *Command
 **/
@@ -128,7 +128,7 @@ func (s *Command) MoreEq(val interface{}) *Command {
 }
 
 /**
-* LessEq
+* LessEq: Completa la ultima condicion con el operador menor o igual.
 * @param val interface{}
 * @return *Command
 **/
@@ -138,9 +138,8 @@ func (s *Command) LessEq(val interface{}) *Command {
 	return s
 }
 
-/*
-*
-* Between
+/**
+* Between: Completa la ultima condicion con BETWEEN sobre los valores dados.
 * @param vals interface{}
 * @return *Command
 **/
@@ -151,7 +150,7 @@ func (s *Command) Between(vals interface{}) *Command {
 }
 
 /**
-* IsNull
+* IsNull: Completa la ultima condicion con IS NULL.
 * @return *Command
 **/
 func (s *Command) IsNull() *Command {
@@ -161,7 +160,7 @@ func (s *Command) IsNull() *Command {
 }
 
 /**
-* NotNull
+* NotNull: Completa la ultima condicion con IS NOT NULL.
 * @return *Command
 **/
 func (s *Command) NotNull() *Command {
@@ -171,12 +170,8 @@ func (s *Command) NotNull() *Command {
 }
 
 /**
-* setWheres: Agrega las condiciones de un where en JSON ({campo: {operador: valor}}, con grupos and/or), como el
-* de ModelCommand. Cada llave se resuelve a un campo del modelo (columna, atributo o ruta JSON), igual que el Where
-* fluido; si una no resuelve devuelve MSG_WHERE_FIELD_NOT_FOUND y el comando no debe ejecutarse. Antes la llave
-* quedaba como literal ('x'='x') y un update o delete podia tocar la tabla entera. Un campo oculto (DefineHidden,
-* idx, jdbid o una ruta JSON dentro de una columna oculta) devuelve MSG_QUERY_HIDDEN_FIELD. Solo lo usa
-* commandsTx (ModelCommand); el Where fluido de Command no cambia.
+* setWheres: Agrega un where JSON ({campo: {operador: valor}}, grupos and/or) resolviendo cada llave a campo del modelo.
+* Una llave que no resuelve da MSG_WHERE_FIELD_NOT_FOUND y una oculta MSG_QUERY_HIDDEN_FIELD; solo lo usa commandsTx.
 * @param wheres et.Json
 * @return error
 **/

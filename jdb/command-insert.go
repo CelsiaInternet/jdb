@@ -4,6 +4,11 @@ import (
 	"github.com/celsiainternet/elvis/et"
 )
 
+/**
+* inserted: Por cada fila de Data corre los Before* del modelo y del comando, la inserta y corre los After* con la fila devuelta.
+* Si el driver no devuelve filas (Ok false) termina sin error.
+* @return error
+**/
 func (s *Command) inserted() error {
 	if err := s.prepare(); err != nil {
 		return err

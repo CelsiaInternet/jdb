@@ -15,11 +15,9 @@ import (
 )
 
 /**
-* Quote renders a Go value as a PostgreSQL SQL literal (or, for jdb.Value's
-* Field/Agregation/Calc variants, a raw SQL expression). It is the single
-* place responsible for translating both plain Go values and jdb's tagged
-* jdb.Value wrapper (as carried by QlCondition.Value and Agregation.Value)
-* into valid Postgres SQL text.
+* quote: Literal SQL de un valor Go: texto entre comillas simples con ' duplicada, numeros y booleanos tal cual, NULL,
+* bytea '\x…', JSON y slices serializados como texto; jdb.Value y jdb.Agregation pasan a quoteValue/quoteAgregation
+* (campos, agregaciones y CALC salen como SQL crudo). Otros tipos van por quoteOther.
 * @param val interface{}
 * @return any
 **/
@@ -101,6 +99,12 @@ func quoteOther(val interface{}) any {
 	return quote(string(bt))
 }
 
+/**
+* quoteValue: Renderiza un jdb.Value segun su tipo: un campo con asField, una agregacion con asAgregation, un CALC
+* como SQL crudo (sin escapar) y el resto como literal con quote.
+* @param v jdb.Value
+* @return any
+**/
 func quoteValue(v jdb.Value) any {
 	switch v.Type {
 	case jdb.ValueTypeField:
@@ -139,6 +143,12 @@ func quoteValue(v jdb.Value) any {
 	}
 }
 
+/**
+* quoteAgregation: SUM/COUNT/AVG/MIN/MAX(valor) con su alias (quoteAlias) o EXTRACT(… FROM valor); el valor y los
+* comandos VALUE/CALC se escriben crudos, sin escapar.
+* @param a jdb.Agregation
+* @return any
+**/
 func quoteAgregation(a jdb.Agregation) any {
 	switch a.Agregation {
 	case jdb.AgregationSum:
@@ -189,7 +199,8 @@ func quoteAgregation(a jdb.Agregation) any {
 }
 
 /**
-* JsonQuote: Literal SQL con el valor serializado como JSON ('"texto"', '5', '{"a":1}'), con la comilla simple escapada en todas las ramas.
+* JsonQuote: Literal SQL con el valor serializado como JSON ('"texto"', '5', '{"a":1}'), con la comilla simple
+* escapada en todas las ramas; nil da NULL.
 * @param val interface{}
 * @return interface{}
 **/
@@ -286,7 +297,7 @@ func jsonPath(keys ...string) string {
 }
 
 /**
-* EscapeJSON
+* EscapeJSON: Duplica la comilla simple para poner el texto dentro de un literal SQL; no escapa nada mas.
 * @param val string
 * @return string
 **/
@@ -296,7 +307,8 @@ func EscapeJSON(val string) string {
 }
 
 /**
-* Normalize
+* Normalize: Recorre mapas y slices y reemplaza cada texto de un mapa que sea JSON valido (objeto, arreglo, numero,
+* booleano) por su valor decodificado; modifica el valor recibido y lo devuelve.
 * @param v any
 * @return any
 **/

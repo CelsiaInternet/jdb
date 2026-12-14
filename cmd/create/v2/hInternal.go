@@ -6,9 +6,8 @@ import (
 )
 
 /**
-* MakeInternal: Genera internal/services/<name> (servidor HTTP y arranque) y,
-* si hay schema, internal/models/<name> con el primer modelo jdb.
-* @param packageName, name, schema string
+* MakeInternal: Genera internal/services/<name> (servidor HTTP y v1/api.go) y, con schema, internal/models/<name> con el primer modelo.
+* @param packageName string, name string, schema string
 * @return error
 **/
 func MakeInternal(packageName, name, schema string) error {
@@ -42,10 +41,8 @@ func MakeInternal(packageName, name, schema string) error {
 }
 
 /**
-* makeModelData: Escribe en internal/models/<packageName> el schema y el
-* modelo jdb con su logica de datos (Define, Get, Insert, Upsert, State,
-* Delete, All, Query).
-* @param packageName, modelo, schema string
+* makeModelData: Escribe en internal/models/<packageName> msg.go, el schema y el modelo jdb (Define, Get, Insert, Upsert, State, Delete, Query).
+* @param packageName string, modelo string, schema string
 * @return error
 **/
 func makeModelData(packageName, modelo, schema string) error {

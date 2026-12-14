@@ -14,8 +14,9 @@ const (
 )
 
 /**
-* InitEven: Subscribes to API gateway events for route authorization changes.
-* @return void
+* InitEvent: Guarda el proyecto y los perfiles por defecto y suscribe (event.Stack) los eventos set/delete resolve del API Gateway.
+* @param projectId string, profiles []string
+* @return error
 **/
 func (s *Authorization) InitEvent(projectId string, profiles []string) error {
 	s.defaultProjectId = projectId
@@ -35,9 +36,8 @@ func (s *Authorization) InitEvent(projectId string, profiles []string) error {
 }
 
 /**
-* eventSetResolve: Handles the set-resolve event to register a new authorized path.
+* eventSetResolve: Da a cada perfil por defecto permiso sobre el method y path del evento; ignora los mensajes propios.
 * @param m event.EvenMessage
-* @return void
 **/
 func (s *Authorization) eventSetResolve(m event.EvenMessage) {
 	if m.MySelf {
@@ -57,9 +57,8 @@ func (s *Authorization) eventSetResolve(m event.EvenMessage) {
 }
 
 /**
-* eventDeleteResolve: Handles the delete-resolve event to remove an authorized path.
+* eventDeleteResolve: Borra los permisos del method y path del evento; ignora los mensajes propios.
 * @param m event.EvenMessage
-* @return void
 **/
 func (s *Authorization) eventDeleteResolve(m event.EvenMessage) {
 	if m.MySelf {

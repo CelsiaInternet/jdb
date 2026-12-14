@@ -119,7 +119,7 @@ list, err := jdb.RunQuery(customers, query)
 | `selects` | lista de nombres | Columnas a devolver. Si se omite, devuelve el registro completo con los atributos de `_data`, sin las columnas ocultas (`DefineHidden`). Un nombre que no existe o una columna oculta se ignoran (F-109); una oculta en `wheres` da error. |
 | `order_by` | `{ "asc": [...], "desc": [...] }` | Cada columna se valida: un nombre que no existe o un campo oculto (`DefineHidden`, `idx`, `jdbid`, ruta JSON dentro de una columna oculta) devuelve el error `Columna no válida en el query (x)` (ocultas: desde F-109, 2026-12-02). Aplica primero `asc` y luego `desc`. |
 | `page` | entero | Página, desde 1. Por defecto 1. |
-| `rows` | entero | Filas por página. Por defecto **100** y máximo **1000**. `limit` se acepta como alias. |
+| `rows` | entero | Filas por página. Si falta, es menor que 1 o supera el tope, vale `QUERY_MAX_LIMIT`: **100** por defecto, se cambia para todo el proceso con `jdb.SetQueryLimit(n)`. `limit` **ya no** se acepta como alias (se ignora). |
 | `join`, `left_join`, `right_join`, `full_join` | lista | ⚠️ Se leen pero hoy no generan el `JOIN` (ver limitaciones). |
 
 ### Precedencia
@@ -234,7 +234,7 @@ Respuesta:
 | `where` | **objeto** | Llaves sueltas `{ "campo": {...} }` y grupos `"and": [...]` / `"or": [...]` (listas de condiciones, sin importar mayúsculas). Las llaves se resuelven a columnas, atributos o rutas JSON. Una columna oculta da error (`Campo oculto no permitido en el where del query (x)`). |
 | `group_by` | lista de nombres | `GROUP BY`. Úsalo con `select` de las mismas columnas. Un nombre desconocido o un campo oculto se ignora. |
 | `order_by` | `{ "asc": [...], "desc": [...] }` | Como en `RunQuery`, pero sin error: un nombre desconocido o un campo oculto se ignora. |
-| `limit` | entero | `0` (o negativo): todas las filas, sin tope, con respuesta `{ ok, count, result: [...] }`. `1`: una fila, con respuesta `{ ok, result: {...} }`. Mayor que 1: las primeras `limit` filas (como `Rows(n)`), respetando `page` y con tope `QUERY_MAX_LIMIT` (1000), con respuesta `{ ok, count, result: [...] }` (`count` son las filas devueltas, no el total). Si se omite vale **1000**: las primeras 1000 filas. |
+| `limit` | entero | `0` (o negativo): todas las filas, sin tope, con respuesta `{ ok, count, result: [...] }`. `1`: una fila, con respuesta `{ ok, result: {...} }`. Mayor que 1: las primeras `limit` filas (como `Rows(n)`), respetando `page` y con tope `QUERY_MAX_LIMIT` (100 por defecto, `jdb.SetQueryLimit(n)`), con respuesta `{ ok, count, result: [...] }` (`count` son las filas devueltas, no el total). Si se omite vale **1000**, que el tope deja en las primeras `QUERY_MAX_LIMIT` filas (100 por defecto). |
 | `debug` | bool | Imprime el JSON recibido y el SQL en el log. El `sql` va en la respuesta solo si el modelo o la base están en debug (`model.Debug()`, `DEBUG=true`), no por este flag. |
 | `page` | entero | Página de `limit` filas cuando `limit > 1` (`{ "limit": 20, "page": 3 }` trae las filas 41 a 60). Con `limit` 0 o 1 no sirve (ver abajo). |
 | `having`, `join` | — | ⚠️ No funcionan (ver abajo). |
@@ -255,7 +255,7 @@ Devuelve `[{ "kind": "client" }, { "kind": "lead" }, { "kind": "prospect" }]`. E
 
 ### Limitaciones del query libre
 
-> **`limit` mayor que 1 (cambio del 2026-12-02, F-109).** Antes, con `"limit": N` (o sin `limit`, que vale 1000), jdb consultaba con `LIMIT N` y devolvía solo la fila en la posición `N`, que nunca existía: la respuesta llegaba vacía (y antes de F-109 el proceso caía con `index out of range` cuando había `N` filas). Ahora devuelve las primeras `N` filas (máximo 1000) como lista y respeta `page`. Quien omitía `limit` recibía vacío y ahora recibe hasta 1000 filas. La respuesta no trae el total: para paginar con total usa `RunQuery`.
+> **`limit` mayor que 1 (cambio del 2026-12-02, F-109).** Antes, con `"limit": N` (o sin `limit`, que vale 1000), jdb consultaba con `LIMIT N` y devolvía solo la fila en la posición `N`, que nunca existía: la respuesta llegaba vacía (y antes de F-109 el proceso caía con `index out of range` cuando había `N` filas). Ahora devuelve las primeras `N` filas (máximo `QUERY_MAX_LIMIT`, 100 por defecto) como lista y respeta `page`. Quien omitía `limit` recibía vacío y ahora recibe hasta `QUERY_MAX_LIMIT` filas. La respuesta no trae el total: para paginar con total usa `RunQuery`.
 
 > ⚠️ **`page` sin `limit` devuelve vacío.** `{ "page": 2, "limit": 0 }` genera `LIMIT 0 OFFSET 0` y no trae filas. `limit: 0` tampoco tiene tope (pregunta abierta en F-109).
 

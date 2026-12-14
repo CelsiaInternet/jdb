@@ -7,6 +7,9 @@ import (
 	"github.com/manifoldco/promptui"
 )
 
+/**
+* PrompCreate: Muestra el menu (Project, Microservice, Modelo, Rpc) y ejecuta el comando elegido; los errores solo se imprimen.
+**/
 func PrompCreate() {
 	prompt := promptui.Select{
 		Label: "What do you want created?",
@@ -51,6 +54,11 @@ func PrompCreate() {
 	}
 }
 
+/**
+* PrompStr: Pide un texto por consola; si require es true, no acepta vacio.
+* @param label string, require bool
+* @return string, error
+**/
 func PrompStr(label string, require bool) (string, error) {
 	validate := func(input string) error {
 		if len(input) == 0 && require {
@@ -74,6 +82,11 @@ func PrompStr(label string, require bool) (string, error) {
 	return result, nil
 }
 
+/**
+* PrompInt: Pide un entero por consola; siempre exige un numero valido.
+* @param label string, require bool
+* @return int, error
+**/
 func PrompInt(label string, require bool) (int, error) {
 	validate := func(input string) error {
 		if len(input) == 0 && require {

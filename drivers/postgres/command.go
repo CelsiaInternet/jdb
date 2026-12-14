@@ -19,11 +19,9 @@ import (
 var jsonColumnTypes = []jdb.TypeData{jdb.TypeDataObject, jdb.TypeDataMultiSelect, jdb.TypeDataGeometry}
 
 /**
-* returningColumns builds the "'name', name" pairs used inside
-* jsonb_build_object(...) for a command's RETURNING clause: the caller's
-* explicit Returns(...) projection when given (requested), otherwise every
-* real column of the model - excluding the source/jsonb blob column, which
-* every caller merges in separately via "||".
+* returningColumns: Pares "'nombre', columna" de jsonb_build_object para el RETURNING de un comando: los campos de
+* Returning(...) si se pidieron, si no todas las columnas reales del modelo; nunca la columna fuente (jsonb), que cada
+* comando une aparte con "||".
 * @param from *jdb.QlFrom, requested []*jdb.Field
 * @return []string
 **/
@@ -67,7 +65,8 @@ func returningPair(name string) string {
 }
 
 /**
-* sqlInsert
+* sqlInsert: INSERT … RETURNING del comando. Las columnas van como literales (quote, ::jsonb en las JSON); los
+* atributos se unen en la columna fuente, que es el unico argumento enlazado ($1::jsonb). "" si no hay from.
 * @param command *jdb.Command
 * @return string, []any
 **/
@@ -130,7 +129,9 @@ func (s *Params) sqlInsert(command *jdb.Command) (string, []any) {
 }
 
 /**
-* sqlUpdate
+* sqlUpdate: UPDATE … WHERE … RETURNING del comando. Las columnas van como literales (quote, ::jsonb en las JSON); los
+* atributos se unen a la columna fuente con COALESCE(fuente,'{}') || $n::jsonb (reemplazo de primer nivel). Los
+* valores del WHERE van en linea. "" si no hay nada que cambiar o no hay from.
 * @param command *jdb.Command
 * @return string, []any
 **/
@@ -191,7 +192,7 @@ func (s *Params) sqlUpdate(command *jdb.Command) (string, []any) {
 }
 
 /**
-* sqlDelete
+* sqlDelete: DELETE FROM … WHERE … RETURNING del comando, con los valores del WHERE en linea. "" si no hay from.
 * @param command *jdb.Command
 * @return string, []any
 **/
@@ -218,7 +219,8 @@ func (s *Params) sqlDelete(command *jdb.Command) (string, []any) {
 }
 
 /**
-* Command
+* Command: Arma el SQL del insert, update o delete, lo guarda en command.Sql/Args y lo ejecuta en la transaccion del
+* comando; devuelve las filas del RETURNING.
 * @param command *jdb.Command
 * @return et.Items, error
 **/

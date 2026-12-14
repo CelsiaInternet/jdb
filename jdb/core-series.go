@@ -8,6 +8,10 @@ import (
 
 var coreSeries *Model
 
+/**
+* defineSeries: Define e inicia una sola vez el modelo core.series (kind, tag, value, format) de los consecutivos.
+* @return error
+**/
 func (s *DB) defineSeries() error {
 	if err := s.defineSchema(); err != nil {
 		return err
@@ -38,7 +42,10 @@ func (s *DB) defineSeries() error {
 }
 
 /**
-* NewSerie
+* NewSerie: Crea la serie kind/tag con format y lastValue si no existe; si ya existe no la cambia.
+* MSG_DATABASE_NOT_CONCURRENT si core no esta definido.
+* @param kind string, tag string, format string, lastValue int
+* @return error
 **/
 func NewSerie(kind, tag, format string, lastValue int) error {
 	if coreSeries == nil {
@@ -73,8 +80,8 @@ func NewSerie(kind, tag, format string, lastValue int) error {
 }
 
 /**
-* GetSerie
-* @param kind, tag string
+* GetSerie: Devuelve el registro de la serie kind/tag; MSG_DATABASE_NOT_CONCURRENT si core no esta definido.
+* @param kind string, tag string
 * @return et.Item, error
 **/
 func GetSerie(kind, tag string) (et.Item, error) {
@@ -94,8 +101,9 @@ func GetSerie(kind, tag string) (et.Item, error) {
 }
 
 /**
-* GetSeries
-* @param kind, tag string
+* GetSeries: Incrementa la serie kind/tag (la crea con 1 y formato %08d si no existe) y devuelve el valor formateado.
+* Defecto conocido: en SQLite no incrementa. MSG_RECORD_NOT_FOUND si el upsert no devuelve fila.
+* @param kind string, tag string
 * @return string, error
 **/
 func GetSeries(kind, tag string) (string, error) {
@@ -134,8 +142,8 @@ func GetSeries(kind, tag string) (string, error) {
 }
 
 /**
-* SetSeries
-* @param kind, tag, format string
+* SetSeries: Crea o reemplaza la serie kind/tag con format y lastValue; MSG_DATABASE_NOT_CONCURRENT si core no esta definido.
+* @param kind string, tag string, format string, lastValue int
 * @return error
 **/
 func SetSeries(kind, tag, format string, lastValue int) error {
@@ -159,7 +167,7 @@ func SetSeries(kind, tag, format string, lastValue int) error {
 }
 
 /**
-* ImportSeries
+* ImportSeries: Aplica SetSeries a cada item ({kind, tag, format, value}); se detiene en el primer error.
 * @param items []et.Json
 * @return error
 **/

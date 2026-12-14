@@ -30,7 +30,7 @@ type Driver interface {
 }
 
 /**
-* Register
+* Register: Registra la fabrica de un driver y sus parametros por defecto bajo name; lo llama el init() de cada driver.
 * @param name string, driver func(db *DB) Driver, params ConnectParams
 **/
 func Register(name string, driver func(db *DB) Driver, params ConnectParams) {

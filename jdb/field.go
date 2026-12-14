@@ -13,7 +13,7 @@ import (
 var aliasPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 /**
-* ValidAlias: Indica si el texto es un alias valido (letra o _ seguida de letras, digitos o _).
+* ValidAlias: Indica si el texto es un identificador simple valido como alias (^[A-Za-z_][A-Za-z0-9_]*$).
 * @param as string
 * @return bool
 **/
@@ -22,9 +22,9 @@ func ValidAlias(as string) bool {
 }
 
 /**
-* warnName: Avisa con console cuando el nombre de un schema, modelo, columna o atributo no es un identificador simple
-* (ValidAlias). No lo rechaza ni devuelve error: el driver escribe los nombres escapados.
-* @param kind, name string
+* warnName: Avisa con console.AlertF(MSG_NAME_NOT_IDENTIFIER) si el nombre de un schema, modelo, columna o atributo no es un
+* identificador simple; no lo rechaza ni devuelve error (el driver lo escribe escapado).
+* @param kind string, name string
 **/
 func warnName(kind, name string) {
 	if ValidAlias(name) {
@@ -47,7 +47,7 @@ type Field struct {
 }
 
 /**
-* Serialize
+* Serialize: Serializa el campo a JSON.
 * @return []byte, error
 **/
 func (s *Field) Serialize() ([]byte, error) {
@@ -60,7 +60,7 @@ func (s *Field) Serialize() ([]byte, error) {
 }
 
 /**
-* Describe
+* Describe: Devuelve la definicion del campo como et.Json; vacio si falla la serializacion.
 * @return et.Json
 **/
 func (s *Field) Describe() et.Json {
@@ -79,7 +79,7 @@ func (s *Field) Describe() et.Json {
 }
 
 /**
-* asName
+* asName: Devuelve el nombre de salida del campo: alias (con el alias de tabla si lo hay) o el nombre.
 * @return string
 **/
 func (s *Field) asName() string {
@@ -94,7 +94,7 @@ func (s *Field) asName() string {
 }
 
 /**
-* SetFromAs
+* SetFromAs: Fija el alias de tabla del from del campo y devuelve el mismo campo.
 * @param as string
 * @return *Field
 **/
@@ -104,7 +104,7 @@ func (s *Field) SetFromAs(as string) *Field {
 }
 
 /**
-* GetField
+* GetField: Crea un campo desde una columna (nombre, tipos, default, oculto) con un from sin alias.
 * @param column *Column
 * @return *Field
 **/

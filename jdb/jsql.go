@@ -7,17 +7,23 @@ import (
 	"github.com/celsiainternet/elvis/et"
 )
 
-const (
-	QUERY_DEFAULT_LIMIT = 100
-	QUERY_MAX_LIMIT     = 1000
+var (
+	QUERY_MAX_LIMIT = 100
 )
 
 /**
-* RunQuery: Crea la consulta sobre model a partir de query y devuelve la página pedida con el total de registros.
-* query admite wheres, search, selects, order_by, page y rows (limit es alias de rows); rollups son
-* rollups extra (NewRollup) que se resuelven en cada fila.
-* Las columnas ocultas (DefineHidden, idx, jdbid) se ignoran en selects, dan MSG_QUERY_HIDDEN_FIELD en wheres
-* (tambien dentro de and/or y en concat.fields) y MSG_QUERY_COLUMN_NOT_VALID en order_by. Sin modelo devuelve MSG_MODEL_REQUIRED.
+* SetQueryLimit: Cambia QUERY_MAX_LIMIT (tope y default de rows en RunQuery) para todo el proceso y devuelve el valor nuevo.
+* @param max int
+* @return int
+**/
+func SetQueryLimit(max int) int {
+	QUERY_MAX_LIMIT = max
+	return QUERY_MAX_LIMIT
+}
+
+/**
+* RunQuery: Ejecuta una consulta JSON (join, wheres, search, selects, order_by, page, rows) sobre model y devuelve la pagina
+* con el total. rows ausente o mayor que QUERY_MAX_LIMIT usa QUERY_MAX_LIMIT; ya no lee limit. Ver queryWhere.
 * @param model *Model, query et.Json, rollups ...*Rollup
 * @return et.List, error
 **/
@@ -60,18 +66,19 @@ func RunQuery(model *Model, query et.Json, rollups ...*Rollup) (et.List, error) 
 
 	rows := query.Int("rows")
 	if rows < 1 {
-		rows = query.Int("limit")
-	}
-	if rows < 1 {
-		rows = QUERY_DEFAULT_LIMIT
-	}
-	if rows > QUERY_MAX_LIMIT {
+		rows = QUERY_MAX_LIMIT
+	} else if rows > QUERY_MAX_LIMIT {
 		rows = QUERY_MAX_LIMIT
 	}
 
 	return ql.List(page, rows)
 }
 
+/**
+* whereElement: Primer campo, operador y valor de un objeto { campo: { operador: valor } } (orden de mapa: no determinista si hay varios).
+* @param where et.Json
+* @return string, interface{}, interface{}
+**/
 func whereElement(where et.Json) (field string, operator interface{}, value interface{}) {
 	for column := range where {
 		field = column
@@ -88,8 +95,9 @@ func whereElement(where et.Json) (field string, operator interface{}, value inte
 }
 
 /**
-* queryJoin
-* @param model *Model, ql *Ql, joins et.Json
+* queryJoin: Aplica los join, left_join, right_join y full_join de RunQuery. Hoy todos van como Join (INNER), y un nombre
+* que no es un from ya presente se ignora.
+* @param ql *Ql, joins et.Json
 * @return *Ql, error
 **/
 func queryJoin(ql *Ql, joins et.Json) (*Ql, error) {
@@ -107,7 +115,8 @@ func queryJoin(ql *Ql, joins et.Json) (*Ql, error) {
 }
 
 /**
-* queryWhere
+* queryWhere: Aplica la lista wheres de RunQuery ({campo: {op: v}}, {and|or: {...}}, concat). Una llave que no es campo se omite
+* (sin error); un campo oculto da MSG_QUERY_HIDDEN_FIELD. Operadores no soportados (between, notIn) se ignoran.
 * @param model *Model, ql *Ql, wheres []et.Json
 * @return *Ql, error
 **/
@@ -227,7 +236,7 @@ func queryWhere(model *Model, ql *Ql, wheres []et.Json) (*Ql, error) {
 }
 
 /**
-* querySelect: Aplica los selects de RunQuery; los campos ocultos se ignoran como un nombre desconocido.
+* querySelect: Aplica los selects de RunQuery; los campos ocultos y los nombres desconocidos se ignoran.
 * @param ql *Ql, selects []string
 * @return *Ql, error
 **/
@@ -243,8 +252,7 @@ func querySelect(ql *Ql, selects []string) (*Ql, error) {
 }
 
 /**
-* queryOrderBy: Aplica el orden de order_by a ql, validando las columnas: un nombre desconocido o un campo oculto
-* (DefineHidden, idx, jdbid, ruta JSON dentro de una columna oculta) da MSG_QUERY_COLUMN_NOT_VALID.
+* queryOrderBy: Aplica el order_by (asc, desc) de RunQuery; una columna desconocida u oculta da MSG_QUERY_COLUMN_NOT_VALID.
 * @param model *Model, ql *Ql, orderBy et.Json
 * @return *Ql, error
 **/

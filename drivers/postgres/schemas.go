@@ -8,7 +8,7 @@ import (
 )
 
 /**
-* loadSchema
+* loadSchema: Crea el schema con CREATE SCHEMA IF NOT EXISTS (nombre con quoteName) si no existe; si ya existe no hace nada.
 * @param name string
 * @return error
 **/
@@ -38,7 +38,7 @@ func (s *Params) loadSchema(name string) error {
 }
 
 /**
-* DropSchema
+* DropSchema: Borra el schema con DROP SCHEMA IF EXISTS … CASCADE, incluidas sus tablas.
 * @param name string
 * @return error
 **/
@@ -59,7 +59,7 @@ func (s *Params) DropSchema(name string) error {
 }
 
 /**
-* existSchema
+* existSchema: Indica si el schema existe en information_schema.schemata (comparacion sin mayusculas).
 * @param name string
 * @return bool, error
 **/

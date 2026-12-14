@@ -7,7 +7,7 @@ import (
 )
 
 /**
-* GetInboxesById
+* GetInboxesById: Devuelve el inbox con ese id desde el singleton; error si inbox no se cargó.
 * @param id string
 * @return et.Item, error
 **/
@@ -20,8 +20,8 @@ func GetInboxesById(id string) (et.Item, error) {
 }
 
 /**
-* GetInboxesByCode
-* @param kind, code string
+* GetInboxesByCode: Devuelve el inbox con ese código desde el singleton; error si inbox no se cargó.
+* @param kind string, code string
 * @return et.Item, error
 **/
 func GetInboxesByCode(kind, code string) (et.Item, error) {
@@ -33,8 +33,8 @@ func GetInboxesByCode(kind, code string) (et.Item, error) {
 }
 
 /**
-* GetInboxesByMy
-* @param userId, appId, kind, status string, page, rows int
+* GetInboxesByUserId: Lista paginada de inboxes de un usuario, app y tipo desde el singleton; error si inbox no se cargó.
+* @param userId string, appId string, kind string, status string, page int, rows int
 * @return et.Items, error
 **/
 func GetInboxesByUserId(userId, appId, kind, status string, page, rows int) (et.Items, error) {
@@ -46,8 +46,8 @@ func GetInboxesByUserId(userId, appId, kind, status string, page, rows int) (et.
 }
 
 /**
-* GetInboxesByClientId
-* @param clientId, appId, status string, page, rows int
+* GetInboxesByClientId: Lista paginada de inboxes de un cliente desde el singleton; error si inbox no se cargó.
+* @param clientId string, appId string, status string, page int, rows int
 * @return et.Items, error
 **/
 func GetInboxesByClientId(clientId, appId, status string, page, rows int) (et.Items, error) {
@@ -59,7 +59,7 @@ func GetInboxesByClientId(clientId, appId, status string, page, rows int) (et.It
 }
 
 /**
-* GenInboxesCode
+* GenInboxesCode: Genera el siguiente código de inbox del proyecto desde el singleton; error si inbox no se cargó.
 * @param projectId string
 * @return string, error
 **/
@@ -72,8 +72,8 @@ func GenInboxesCode(projectId string) (string, error) {
 }
 
 /**
-* UpsertInboxes
-* @param projectId, id, clientId, appId, kind string, data et.Json, userId string
+* UpsertInboxes: Crea o actualiza un inbox desde el singleton; error si inbox no se cargó.
+* @param projectId string, id string, clientId string, appId string, kind string, data et.Json, userId string
 * @return et.Item, error
 **/
 func UpsertInboxes(projectId, id, clientId, appId, kind string, data et.Json, userId string) (et.Item, error) {
@@ -85,8 +85,8 @@ func UpsertInboxes(projectId, id, clientId, appId, kind string, data et.Json, us
 }
 
 /**
-* StateInboxes
-* @param id, status, userId string
+* StateInboxes: Cambia el estado de un inbox desde el singleton; error si inbox no se cargó.
+* @param id string, status string, userId string
 * @return et.Item, error
 **/
 func StateInboxes(id, status, userId string) (et.Item, error) {
@@ -98,7 +98,7 @@ func StateInboxes(id, status, userId string) (et.Item, error) {
 }
 
 /**
-* QueryInboxes
+* QueryInboxes: Ejecuta una consulta JSON (Ql.Query) sobre los inboxes; error si inbox no se cargó.
 * @param query et.Json
 * @return interface{}, error
 **/

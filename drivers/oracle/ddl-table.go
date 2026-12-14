@@ -22,7 +22,7 @@ var jsonColumnTypes = []jdb.TypeData{jdb.TypeDataObject, jdb.TypeDataMultiSelect
 var clobColumnTypes = []jdb.TypeData{jdb.TypeDataMemo, jdb.TypeDataObject, jdb.TypeDataMultiSelect, jdb.TypeDataGeometry, jdb.TypeDataFullText, jdb.TypeDataFilesMedia, jdb.TypeDataUrl, jdb.TypeDataAddress}
 
 /**
-* typeData
+* typeData: Tipo de columna Oracle para un TypeData (CLOB, VARCHAR2(80|250), NUMBER, BINARY_DOUBLE, TIMESTAMP, BLOB).
 * @param tp jdb.TypeData
 * @return string
 **/
@@ -52,7 +52,7 @@ func (s *Params) typeData(tp jdb.TypeData) string {
 }
 
 /**
-* defaultValue: nil cuando no hay DEFAULT; en Oracle '' es NULL, así que los textos no lo llevan.
+* defaultValue: Literal DEFAULT de la columna, o nil si no lleva; en Oracle '' es NULL, así que los textos no tienen DEFAULT.
 * @param tp jdb.TypeData
 * @return interface{}
 **/
@@ -81,8 +81,7 @@ func (s *Params) defaultValue(tp jdb.TypeData) interface{} {
 }
 
 /**
-* tableBase: el esquema de Oracle es el usuario; schema.table se aplana como schema_table
-* dentro del usuario conectado.
+* tableBase: Nombre de la tabla sin comillas; el esquema de Oracle es el usuario, así que schema.table se aplana como schema_table.
 * @param model *jdb.Model
 * @return string
 **/
@@ -95,7 +94,7 @@ func tableBase(model *jdb.Model) string {
 }
 
 /**
-* tableName
+* tableName: Nombre de la tabla (tableBase) entre comillas dobles.
 * @param model *jdb.Model
 * @return string
 **/
@@ -104,7 +103,7 @@ func tableName(model *jdb.Model) string {
 }
 
 /**
-* objectName: nombres de índices y constraints, únicos por usuario; se prefijan con el esquema.
+* objectName: Nombre entre comillas de un índice o constraint, prefijado con el esquema porque son únicos por usuario.
 * @param model *jdb.Model, name string
 * @return string
 **/
@@ -117,8 +116,8 @@ func objectName(model *jdb.Model, name string) string {
 }
 
 /**
-* ddlTable: solo columnas; la llave primaria, las foráneas y los índices se agregan después
-* (ddlTableIndex) para poder recrearlos al mutar la tabla.
+* ddlTable: CREATE TABLE solo con las columnas reales (tipo, DEFAULT y CHECK IS JSON para las JSON); la llave primaria,
+* las foráneas y los índices se agregan después (ddlTableIndex) para poder recrearlos al mutar la tabla.
 * @param model *jdb.Model, table string
 * @return string
 **/
@@ -143,7 +142,7 @@ func (s *Params) ddlTable(model *jdb.Model, table string) string {
 }
 
 /**
-* ddlPrimaryKey
+* ddlPrimaryKey: ALTER TABLE ... ADD CONSTRAINT <model>_pk PRIMARY KEY con las llaves ordenadas; "" si no hay llaves.
 * @param model *jdb.Model
 * @return string
 **/
@@ -162,7 +161,8 @@ func (s *Params) ddlPrimaryKey(model *jdb.Model) string {
 }
 
 /**
-* ddlForeignKeys: Oracle no tiene ON UPDATE CASCADE; OnUpdateCascade se ignora.
+* ddlForeignKeys: ALTER TABLE ... ADD CONSTRAINT ... FOREIGN KEY por relación, ordenadas por nombre; agrega ON DELETE CASCADE si aplica.
+* Oracle no tiene ON UPDATE CASCADE: OnUpdateCascade se ignora.
 * @param model *jdb.Model
 * @return []string
 **/
@@ -204,8 +204,8 @@ func (s *Params) ddlForeignKeys(model *jdb.Model) []string {
 }
 
 /**
-* ddlTableRename
-* @param table, newName string
+* ddlTableRename: ALTER TABLE ... RENAME TO con el nuevo nombre entre comillas.
+* @param table string, newName string
 * @return string
 **/
 func (s *Params) ddlTableRename(table, newName string) string {
@@ -213,8 +213,8 @@ func (s *Params) ddlTableRename(table, newName string) string {
 }
 
 /**
-* ddlTableInsertTo: copia solo las columnas que existen en la tabla de origen.
-* @param model *jdb.Model, target, origin string, current map[string]bool
+* ddlTableInsertTo: INSERT INTO ... SELECT que copia solo las columnas del modelo que ya existen en la tabla de origen; "" si no hay ninguna.
+* @param model *jdb.Model, target string, origin string, current map[string]bool
 * @return string
 **/
 func (s *Params) ddlTableInsertTo(model *jdb.Model, target, origin string, current map[string]bool) string {
@@ -234,7 +234,7 @@ func (s *Params) ddlTableInsertTo(model *jdb.Model, target, origin string, curre
 }
 
 /**
-* ddlTableDrop
+* ddlTableDrop: DROP TABLE ... CASCADE CONSTRAINTS PURGE (también borra las foráneas de otras tablas que apuntan a esta).
 * @param table string
 * @return string
 **/
@@ -243,7 +243,7 @@ func (s *Params) ddlTableDrop(table string) string {
 }
 
 /**
-* ddlTableEmpty
+* ddlTableEmpty: DELETE FROM de toda la tabla.
 * @param table string
 * @return string
 **/

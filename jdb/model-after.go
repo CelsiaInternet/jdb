@@ -1,9 +1,9 @@
 package jdb
 
 /**
-* AfterInsert
-* @param fn DataFunction
-* @return *Command
+* AfterInsert: Agrega un hook del modelo que corre despues de insertar cada fila (recibe la fila devuelta).
+* @param fn DataFunctionTx
+* @return *Model
 **/
 func (s *Model) AfterInsert(fn DataFunctionTx) *Model {
 	s.afterInsert = append(s.afterInsert, fn)
@@ -12,9 +12,9 @@ func (s *Model) AfterInsert(fn DataFunctionTx) *Model {
 }
 
 /**
-* AfterUpdate
+* AfterUpdate: Agrega un hook del modelo que corre despues de actualizar cada fila (recibe la fila devuelta).
 * @param fn DataFunctionTx
-* @return *Command
+* @return *Model
 **/
 func (s *Model) AfterUpdate(fn DataFunctionTx) *Model {
 	s.afterUpdate = append(s.afterUpdate, fn)
@@ -23,9 +23,9 @@ func (s *Model) AfterUpdate(fn DataFunctionTx) *Model {
 }
 
 /**
-* AfterDelete
+* AfterDelete: Agrega un hook del modelo que corre despues de borrar cada fila (hoy recibe un et.Json vacio).
 * @param fn DataFunctionTx
-* @return *Command
+* @return *Model
 **/
 func (s *Model) AfterDelete(fn DataFunctionTx) *Model {
 	s.afterDelete = append(s.afterDelete, fn)
@@ -34,9 +34,9 @@ func (s *Model) AfterDelete(fn DataFunctionTx) *Model {
 }
 
 /**
-* AfterInsertOrUpdate
+* AfterInsertOrUpdate: Agrega el mismo hook del modelo despues de insertar y despues de actualizar.
 * @param fn DataFunctionTx
-* @return *Command
+* @return *Model
 **/
 func (s *Model) AfterInsertOrUpdate(fn DataFunctionTx) *Model {
 	s.afterInsert = append(s.afterInsert, fn)
@@ -46,9 +46,9 @@ func (s *Model) AfterInsertOrUpdate(fn DataFunctionTx) *Model {
 }
 
 /**
-* AfterInsertTrigger
-* @param fn TriggerFunction
-* @return *Command
+* AfterInsertTrigger: Agrega un trigger del modelo (old, new) que corre despues de insertar cada fila; old llega vacio.
+* @param fn TriggerFunctionTx
+* @return *Model
 **/
 func (s *Model) AfterInsertTrigger(fn TriggerFunctionTx) *Model {
 	s.afterInsertTrigger = append(s.afterInsertTrigger, fn)
@@ -57,9 +57,9 @@ func (s *Model) AfterInsertTrigger(fn TriggerFunctionTx) *Model {
 }
 
 /**
-* AfterUpdateTrigger
-* @param fn TriggerFunction
-* @return *Command
+* AfterUpdateTrigger: Agrega un trigger del modelo (old, new) que corre despues de actualizar cada fila.
+* @param fn TriggerFunctionTx
+* @return *Model
 **/
 func (s *Model) AfterUpdateTrigger(fn TriggerFunctionTx) *Model {
 	s.afterUpdateTrigger = append(s.afterUpdateTrigger, fn)
@@ -68,9 +68,9 @@ func (s *Model) AfterUpdateTrigger(fn TriggerFunctionTx) *Model {
 }
 
 /**
-* AfterDeleteTrigger
-* @param fn TriggerFunction
-* @return *Command
+* AfterDeleteTrigger: Agrega un trigger del modelo (old, new) que corre despues de borrar cada fila; new llega vacio.
+* @param fn TriggerFunctionTx
+* @return *Model
 **/
 func (s *Model) AfterDeleteTrigger(fn TriggerFunctionTx) *Model {
 	s.afterDeleteTrigger = append(s.afterDeleteTrigger, fn)
@@ -79,9 +79,9 @@ func (s *Model) AfterDeleteTrigger(fn TriggerFunctionTx) *Model {
 }
 
 /**
-* AfterInsertOrUpdateTrigger
-* @param fn TriggerFunction
-* @return *Command
+* AfterInsertOrUpdateTrigger: Agrega el mismo trigger del modelo (old, new) despues de insertar y despues de actualizar.
+* @param fn TriggerFunctionTx
+* @return *Model
 **/
 func (s *Model) AfterInsertOrUpdateTrigger(fn TriggerFunctionTx) *Model {
 	s.afterInsertTrigger = append(s.afterInsertTrigger, fn)

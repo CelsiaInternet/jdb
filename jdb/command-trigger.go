@@ -9,8 +9,9 @@ import (
 )
 
 /**
-* beforeInsertDefault
-* @param tx *Tx, data et.Json
+* beforeInsertDefault: Trigger por defecto de insert: completa en new el indice, la llave de sistema y las fechas de creacion y
+* actualizacion si vienen vacios. MSG_MODEL_REQUIRED sin modelo.
+* @param tx *Tx, old et.Json, new et.Json
 * @return error
 **/
 func (s *Command) beforeInsertDefault(tx *Tx, old, new et.Json) error {
@@ -40,8 +41,8 @@ func (s *Command) beforeInsertDefault(tx *Tx, old, new et.Json) error {
 }
 
 /**
-* beforeUpdateDefault
-* @param tx *Tx, data et.Json
+* beforeUpdateDefault: Trigger por defecto de update: quita de new la fecha de creacion y completa la de actualizacion si viene vacia.
+* @param tx *Tx, old et.Json, new et.Json
 * @return error
 **/
 func (s *Command) beforeUpdateDefault(tx *Tx, old, new et.Json) error {
@@ -63,8 +64,8 @@ func (s *Command) beforeUpdateDefault(tx *Tx, old, new et.Json) error {
 }
 
 /**
-* beforeDeleteDefault
-* @param tx *Tx, data et.Json
+* beforeDeleteDefault: Trigger por defecto de delete: solo valida que el comando tenga from (MSG_MODEL_REQUIRED).
+* @param tx *Tx, old et.Json, new et.Json
 * @return error
 **/
 func (s *Command) beforeDeleteDefault(tx *Tx, old, new et.Json) error {
@@ -76,8 +77,9 @@ func (s *Command) beforeDeleteDefault(tx *Tx, old, new et.Json) error {
 }
 
 /**
-* BeforeInsert
-* @param fn DataFunction
+* BeforeInsert: Agrega una funcion que se ejecuta antes de insertar cada fila de este comando; nil se ignora.
+* @param fn DataFunctionTx
+* @return *Command
 **/
 func (s *Command) BeforeInsert(fn DataFunctionTx) *Command {
 	if fn == nil {
@@ -92,8 +94,9 @@ func (s *Command) BeforeInsert(fn DataFunctionTx) *Command {
 }
 
 /**
-* BeforeUpdate
-* @param fn DataFunction
+* BeforeUpdate: Agrega una funcion que se ejecuta antes de actualizar cada fila de este comando; nil se ignora.
+* @param fn DataFunctionTx
+* @return *Command
 **/
 func (s *Command) BeforeUpdate(fn DataFunctionTx) *Command {
 	if fn == nil {
@@ -108,8 +111,9 @@ func (s *Command) BeforeUpdate(fn DataFunctionTx) *Command {
 }
 
 /**
-* BeforeDelete
-* @param fn DataFunction
+* BeforeDelete: Agrega una funcion que se ejecuta antes de eliminar cada fila de este comando; nil se ignora.
+* @param fn DataFunctionTx
+* @return *Command
 **/
 func (s *Command) BeforeDelete(fn DataFunctionTx) *Command {
 	if fn == nil {
@@ -124,8 +128,9 @@ func (s *Command) BeforeDelete(fn DataFunctionTx) *Command {
 }
 
 /**
-* BeforeInsertOrUpdate
-* @param fn DataFunction
+* BeforeInsertOrUpdate: Agrega la funcion a los before de insert y de update de este comando; nil se ignora.
+* @param fn DataFunctionTx
+* @return *Command
 **/
 func (s *Command) BeforeInsertOrUpdate(fn DataFunctionTx) *Command {
 	if fn == nil {
@@ -144,8 +149,9 @@ func (s *Command) BeforeInsertOrUpdate(fn DataFunctionTx) *Command {
 }
 
 /**
-* BeforeInsertOrUpdateTrigger
-* @param fn TriggerFunction
+* BeforeInsertTrigger: Agrega un trigger (old, new) que se ejecuta antes de insertar cada fila de este comando; nil se ignora.
+* @param fn TriggerFunctionTx
+* @return *Command
 **/
 func (s *Command) BeforeInsertTrigger(fn TriggerFunctionTx) *Command {
 	if fn == nil {
@@ -160,8 +166,9 @@ func (s *Command) BeforeInsertTrigger(fn TriggerFunctionTx) *Command {
 }
 
 /**
-* BeforeUpdateTrigger
-* @param fn TriggerFunction
+* BeforeUpdateTrigger: Agrega un trigger (old, new) que se ejecuta antes de actualizar cada fila de este comando; nil se ignora.
+* @param fn TriggerFunctionTx
+* @return *Command
 **/
 func (s *Command) BeforeUpdateTrigger(fn TriggerFunctionTx) *Command {
 	if fn == nil {
@@ -176,8 +183,9 @@ func (s *Command) BeforeUpdateTrigger(fn TriggerFunctionTx) *Command {
 }
 
 /**
-* BeforeDeleteTrigger
-* @param fn TriggerFunction
+* BeforeDeleteTrigger: Agrega un trigger (old, new) que se ejecuta antes de eliminar cada fila de este comando; nil se ignora.
+* @param fn TriggerFunctionTx
+* @return *Command
 **/
 func (s *Command) BeforeDeleteTrigger(fn TriggerFunctionTx) *Command {
 	if fn == nil {
@@ -192,8 +200,9 @@ func (s *Command) BeforeDeleteTrigger(fn TriggerFunctionTx) *Command {
 }
 
 /**
-* BeforeInsertOrUpdateTrigger
-* @param fn TriggerFunction
+* BeforeInsertOrUpdateTrigger: Agrega el trigger (old, new) a los before de insert y de update de este comando; nil se ignora.
+* @param fn TriggerFunctionTx
+* @return *Command
 **/
 func (s *Command) BeforeInsertOrUpdateTrigger(fn TriggerFunctionTx) *Command {
 	if fn == nil {
@@ -212,8 +221,8 @@ func (s *Command) BeforeInsertOrUpdateTrigger(fn TriggerFunctionTx) *Command {
 }
 
 /**
-* AfterInsert
-* @param fn DataFunction
+* AfterInsert: Agrega una funcion que se ejecuta despues de insertar cada fila de este comando; nil se ignora.
+* @param fn DataFunctionTx
 * @return *Command
 **/
 func (s *Command) AfterInsert(fn DataFunctionTx) *Command {
@@ -229,7 +238,7 @@ func (s *Command) AfterInsert(fn DataFunctionTx) *Command {
 }
 
 /**
-* AfterUpdate
+* AfterUpdate: Agrega una funcion que se ejecuta despues de actualizar cada fila de este comando; nil se ignora.
 * @param fn DataFunctionTx
 * @return *Command
 **/
@@ -246,7 +255,7 @@ func (s *Command) AfterUpdate(fn DataFunctionTx) *Command {
 }
 
 /**
-* AfterDelete
+* AfterDelete: Agrega una funcion que se ejecuta despues de eliminar cada fila de este comando; nil se ignora.
 * @param fn DataFunctionTx
 * @return *Command
 **/
@@ -263,7 +272,7 @@ func (s *Command) AfterDelete(fn DataFunctionTx) *Command {
 }
 
 /**
-* AfterInsertOrUpdate
+* AfterInsertOrUpdate: Agrega la funcion a los after de insert y de update de este comando; nil se ignora.
 * @param fn DataFunctionTx
 * @return *Command
 **/
@@ -284,8 +293,9 @@ func (s *Command) AfterInsertOrUpdate(fn DataFunctionTx) *Command {
 }
 
 /**
-* AfterInsertTrigger
-* @param fn TriggerFunction
+* AfterInsertTrigger: Agrega un trigger (old, new) que se ejecuta despues de insertar cada fila de este comando; nil se ignora.
+* @param fn TriggerFunctionTx
+* @return *Command
 **/
 func (s *Command) AfterInsertTrigger(fn TriggerFunctionTx) *Command {
 	if fn == nil {
@@ -300,8 +310,9 @@ func (s *Command) AfterInsertTrigger(fn TriggerFunctionTx) *Command {
 }
 
 /**
-* AfterUpdateTrigger
-* @param fn TriggerFunction
+* AfterUpdateTrigger: Agrega un trigger (old, new) que se ejecuta despues de actualizar cada fila de este comando; nil se ignora.
+* @param fn TriggerFunctionTx
+* @return *Command
 **/
 func (s *Command) AfterUpdateTrigger(fn TriggerFunctionTx) *Command {
 	if fn == nil {
@@ -316,8 +327,9 @@ func (s *Command) AfterUpdateTrigger(fn TriggerFunctionTx) *Command {
 }
 
 /**
-* AfterDeleteTrigger
-* @param fn TriggerFunction
+* AfterDeleteTrigger: Agrega un trigger (old, new) que se ejecuta despues de eliminar cada fila de este comando; nil se ignora.
+* @param fn TriggerFunctionTx
+* @return *Command
 **/
 func (s *Command) AfterDeleteTrigger(fn TriggerFunctionTx) *Command {
 	if fn == nil {
@@ -332,8 +344,9 @@ func (s *Command) AfterDeleteTrigger(fn TriggerFunctionTx) *Command {
 }
 
 /**
-* AfterInsertOrUpdateTrigger
-* @param fn TriggerFunction
+* AfterInsertOrUpdateTrigger: Agrega el trigger (old, new) a los after de insert y de update de este comando; nil se ignora.
+* @param fn TriggerFunctionTx
+* @return *Command
 **/
 func (s *Command) AfterInsertOrUpdateTrigger(fn TriggerFunctionTx) *Command {
 	if fn == nil {

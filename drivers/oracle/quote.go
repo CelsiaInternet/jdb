@@ -16,7 +16,7 @@ import (
 )
 
 /**
-* jsonPathKeys: literal de ruta JSON '$."a"."b"' para las llaves de un campo con Path (ya validadas por jdb).
+* jsonPathKeys: Literal de ruta JSON '$."a"."b"' para las llaves de un campo con Path; quita las " y duplica las '.
 * @param keys []string
 * @return string
 **/
@@ -31,8 +31,8 @@ func jsonPathKeys(keys []string) string {
 }
 
 /**
-* quoteIdent: identificador entre comillas dobles; sin ellas Oracle pasa todo a mayúsculas y
-* rechaza nombres que empiezan por "_" (como _id o _data).
+* quoteIdent: Identificador entre comillas dobles (duplica las " internas); sin ellas Oracle pasa todo a mayúsculas
+* y rechaza nombres que empiezan por "_" (como _id o _data).
 * @param name string
 * @return string
 **/
@@ -41,7 +41,7 @@ func quoteIdent(name string) string {
 }
 
 /**
-* jsonPath: literal de ruta JSON '$."key"' para una clave de primer nivel.
+* jsonPath: Literal de ruta JSON '$."key"' para una clave de primer nivel; quita las " y duplica las '.
 * @param key string
 * @return string
 **/
@@ -52,8 +52,8 @@ func jsonPath(key string) string {
 }
 
 /**
-* quote: renderiza un valor Go como literal Oracle (o, para los jdb.Value de tipo
-* Field/Agregation/Calc, como expresión SQL cruda).
+* quote: Renderiza un valor Go como literal Oracle (texto con ' duplicada, bool como 1/0, TIMESTAMP, JSON como texto, bytes con HEXTORAW);
+* los jdb.Value de tipo Field/Agregation/Calc y las jdb.Agregation salen como expresión SQL cruda. Los tipos no contemplados van a quoteOther.
 * @param val interface{}
 * @return any
 **/
@@ -100,9 +100,8 @@ func quote(val interface{}) any {
 }
 
 /**
-* quoteOther: Literal para un tipo que quote no contempla (tipos propios, punteros, structs): nunca devuelve el
-* valor crudo. Tipos con base string, numero o bool se tratan como su base; el resto se serializa a JSON y se
-* escapa como texto.
+* quoteOther: Literal para un tipo que quote no contempla (tipos propios, punteros, structs); nunca devuelve el valor crudo.
+* Los tipos con base string, número o bool se tratan como su base; el resto se serializa a JSON y se escapa como texto.
 * @param val interface{}
 * @return any
 **/
@@ -135,6 +134,12 @@ func quoteOther(val interface{}) any {
 	return quote(string(bt))
 }
 
+/**
+* quoteValue: Renderiza un jdb.Value: un Field como campo, una Agregation como agregación, un Calc como SQL crudo
+* (nunca pases ahí datos del usuario) y lo demás como literal.
+* @param v jdb.Value
+* @return any
+**/
 func quoteValue(v jdb.Value) any {
 	switch v.Type {
 	case jdb.ValueTypeField:
@@ -168,8 +173,8 @@ func quoteValue(v jdb.Value) any {
 var dateLayouts = []string{"2006/01/02 15:04:05", time.RFC3339Nano, "2006-01-02 15:04:05", "2006-01-02T15:04:05", "2006-01-02"}
 
 /**
-* argValue: valor que se liga en INSERT/UPDATE según el tipo de la columna: booleanos como 1/0,
-* fechas en texto como time.Time, y JSON o texto largo como CLOB.
+* argValue: Valor que se liga en INSERT/UPDATE según el tipo de la columna: booleanos como 1/0, fechas en texto como time.Time,
+* JSON y texto largo como CLOB; los tipos no simples se codifican como JSON.
 * @param typeData jdb.TypeData, val interface{}
 * @return any
 **/
@@ -221,7 +226,7 @@ func argValue(typeData jdb.TypeData, val interface{}) any {
 }
 
 /**
-* jsonArg: valor codificado como JSON.
+* jsonArg: Valor codificado como JSON (time.Time en RFC3339Nano); "null" si no se puede codificar.
 * @param val interface{}
 * @return string
 **/

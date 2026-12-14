@@ -5,6 +5,11 @@ import (
 	"github.com/celsiainternet/elvis/strs"
 )
 
+/**
+* MakeScripts: Genera scripts/<name>.http sin sobrescribirlo.
+* @param name string
+* @return error
+**/
 func MakeScripts(name string) error {
 	path, err := file.MakeFolder("scripts")
 	if err != nil {

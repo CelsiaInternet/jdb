@@ -44,10 +44,8 @@ END
 $jdb$;`
 
 /**
-* ddlSearchIndex: CREATE INDEX del indice de trigramas dentro de un bloque DO que califica gin_trgm_ops con el esquema
-* donde esta instalada pg_trgm: si la extension quedo en un esquema fuera del search_path (otro servicio la creo
-* primero) el nombre sin esquema no existe para esta conexion. El nombre, la tabla y la expresion van como literales
-* y se escriben tal cual (ya vienen escapados).
+* ddlSearchIndex: Bloque DO con el CREATE INDEX GIN de trigramas, con gin_trgm_ops calificado con el esquema donde esta
+* pg_trgm (sin esquema falla si la extension esta fuera del search_path). Nombre, tabla y expresion ya vienen escapados.
 * @param name, table, expr string
 * @return string
 **/
@@ -149,8 +147,8 @@ func searchExpr(fields []*jdb.Field) string {
 }
 
 /**
-* searchCondition: Condicion Search sobre un TextSearch: la expresion contiene la palabra, sin tildes ni
-* mayusculas. Sin campos no encuentra nada.
+* searchCondition: Condicion Search sobre un TextSearch: expresion LIKE '%' || jdb_unaccent(lower(valor)) || '%'.
+* Sin campos devuelve FALSE. % y _ del valor actuan como comodines.
 * @param search jdb.TextSearch, val interface{}
 * @return string
 **/
@@ -165,7 +163,7 @@ func searchCondition(search jdb.TextSearch, val interface{}) string {
 
 /**
 * searchIndexPrefix: Inicio del nombre de los indices de busqueda de la tabla (<tabla>_search_), con la tabla
-* recortada a 40 letras para no pasar el limite de nombres de postgres.
+* recortada a 40 caracteres para no pasar el limite de nombres de Postgres.
 * @param model *jdb.Model
 * @return string
 **/
@@ -179,9 +177,8 @@ func searchIndexPrefix(model *jdb.Model) string {
 }
 
 /**
-* searchIndexName: Nombre del indice de busqueda de la tabla, con un hash de la expresion: si cambian los campos
-* cambia el nombre, se crea otro indice y ddlSearchDrop borra el anterior. El hash se calcula sobre el texto de antes
-* de escapar nombres y rutas (searchText legacy) para que las tablas ya creadas conserven su indice.
+* searchIndexName: Nombre del indice de busqueda (<tabla>_search_<fnv32 de key>): si cambian los campos cambia el
+* nombre. key es el texto legacy (searchText), para que las tablas ya creadas conserven su indice.
 * @param model *jdb.Model, key string
 * @return string
 **/
@@ -209,9 +206,8 @@ func dollarTag(texts ...string) string {
 }
 
 /**
-* ddlSearchDrop: Borra los indices de busqueda de la tabla (<tabla>_search_<8 hex>, los que crea ddlSearch) que no
-* son keep: quedan de campos anteriores. Con keep "" los borra todos (el modelo ya no declara campos). No toca otros
-* indices de la tabla.
+* ddlSearchDrop: Bloque DO que borra los indices de busqueda de la tabla (<tabla>_search_<8 hex>) distintos de keep;
+* con keep "" los borra todos. No toca otros indices.
 * @param model *jdb.Model, keep string
 * @return string
 **/
@@ -243,8 +239,7 @@ END
 
 /**
 * ddlSearch: Extensiones, funcion e indice GIN de trigramas de los campos de busqueda del modelo (DefineSearch) y
-* borrado de los indices de busqueda de campos anteriores; sin campos, solo ese borrado. Todo es idempotente: se
-* ejecuta en cada inicio, tambien con la tabla ya creada.
+* borrado de los indices de busqueda anteriores; sin campos, solo el borrado. Idempotente: se ejecuta en cada inicio.
 * @param model *jdb.Model
 * @return string
 **/

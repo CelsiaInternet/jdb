@@ -6,11 +6,8 @@ import (
 )
 
 /**
-* MkProject: Crea un proyecto completo. Primero escribe todos los archivos
-* (microservicio, README, .env, .gitignore, reglas y guias para agentes de
-* jdb y elvis) y al final ejecuta go mod tidy, que es lo lento: si se
-* interrumpe, no falta ningun archivo.
-* @param packageName, name, author, schema string
+* MkProject: Crea un proyecto completo (microservicio, README, .env, .gitignore, reglas y guias de agentes) y al final ejecuta go mod tidy.
+* @param packageName string, name string, author string, schema string
 * @return error
 **/
 func MkProject(packageName, name, author, schema string) error {
@@ -57,7 +54,7 @@ func MkProject(packageName, name, author, schema string) error {
 
 /**
 * MkMicroservice: Agrega un microservicio al proyecto actual y ejecuta go mod tidy.
-* @param packageName, name, schema string
+* @param packageName string, name string, schema string
 * @return error
 **/
 func MkMicroservice(packageName, name, schema string) error {
@@ -73,9 +70,8 @@ func MkMicroservice(packageName, name, schema string) error {
 }
 
 /**
-* makeMicroservice: Escribe los archivos de un microservicio (cmd, deployments,
-* internal, pkg, scripts, test, www). Avanza la barra hasta el 80%.
-* @param packageName, name, schema string
+* makeMicroservice: Escribe los archivos de un microservicio (cmd, deployments, internal, pkg, scripts, test, www) y avanza la barra hasta el 80%.
+* @param packageName string, name string, schema string
 * @return error
 **/
 func makeMicroservice(packageName, name, schema string) error {
@@ -125,9 +121,9 @@ func makeMicroservice(packageName, name, schema string) error {
 }
 
 /**
-* MkMolue: Agrega el modelo, registra sus rutas y ejecuta go mod tidy.
-* @param module, packageName, modelo, schema string
-* @return bool (rutas registradas en router.go), error
+* MkMolue: Agrega el modelo con MakeModel y ejecuta go mod tidy; el bool indica si las rutas quedaron registradas en router.go.
+* @param module string, packageName string, modelo string, schema string
+* @return bool, error
 **/
 func MkMolue(module, packageName, modelo, schema string) (bool, error) {
 	ProgressNext(10)
@@ -162,7 +158,7 @@ func MkRpc(name string) error {
 }
 
 /**
-* DeleteMicroservice: Borra los archivos generados de un microservicio.
+* DeleteMicroservice: Borra los archivos generados de un microservicio con DeleteCmd.
 * @param name string
 * @return error
 **/

@@ -36,6 +36,10 @@ var sslModes = []string{"disable", "allow", "prefer", "require", "verify-ca", "v
 // DEFAULT_SSLMODE: sslmode cuando no se configura (DB_SSLMODE); se conserva el de antes para no romper bases sin TLS.
 const DEFAULT_SSLMODE = "disable"
 
+/**
+* init: Registra el driver postgres en jdb con los parametros por defecto leidos de las variables de entorno
+* (DB_NAME, DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, APP_NAME, USE_CORE, DB_VERSION, DEBUG, DB_SSLMODE).
+**/
 func init() {
 	jdb.Register(jdb.PostgresDriver, newDriver, jdb.ConnectParams{
 		Id:      envar.GetStr("jdb", "DB_ID"),
@@ -90,7 +94,7 @@ func (s *Connection) chainTo(database string) string {
 }
 
 /**
-* Chain
+* Chain: Valida la conexion (Validate) y devuelve el DSN hacia su base (Database).
 * @return string, error
 **/
 func (s *Connection) Chain() (string, error) {
@@ -105,7 +109,7 @@ func (s *Connection) Chain() (string, error) {
 }
 
 /**
-* defaultChain
+* defaultChain: DSN hacia la base "postgres", que se usa para crear la base de la conexion; solo valida el sslmode.
 * @return string, error
 **/
 func (s *Connection) defaultChain() (string, error) {
@@ -118,7 +122,7 @@ func (s *Connection) defaultChain() (string, error) {
 }
 
 /**
-* ToJson
+* ToJson: Parametros de la conexion como et.Json (incluye la contraseña en claro).
 * @return et.Json
 **/
 func (s *Connection) ToJson() et.Json {
@@ -137,7 +141,8 @@ func (s *Connection) ToJson() et.Json {
 }
 
 /**
-* Load
+* Load: Carga los parametros de la conexion desde un et.Json y valida el sslmode. Advertencia: hoy siempre devuelve
+* error, porque las comprobaciones con utility.ValidStr estan invertidas (un valor valido se reporta como requerido).
 * @param params et.Json
 * @return error
 **/
@@ -197,7 +202,7 @@ func (s *Connection) Load(params et.Json) error {
 }
 
 /**
-* Validate
+* Validate: Error si falta la base, el host, el puerto, el usuario, la contraseña o la app, o si el sslmode no es valido.
 * @return error
 **/
 func (s *Connection) Validate() error {
@@ -245,6 +250,11 @@ type Params struct {
 	connection Connection
 }
 
+/**
+* newDriver: Crea el driver postgres para la base, con una conexion por defecto leida de las variables de entorno.
+* @param db *jdb.DB
+* @return jdb.Driver
+**/
 func newDriver(db *jdb.DB) jdb.Driver {
 	return &Params{
 		jdb:  db,
@@ -263,14 +273,20 @@ func newDriver(db *jdb.DB) jdb.Driver {
 	}
 }
 
+/**
+* Name: Nombre del driver (jdb.PostgresDriver).
+* @return string
+**/
 func (s *Params) Name() string {
 	return s.name
 }
 
 /**
-* LoadModel
+* LoadModel: Asegura el schema y la tabla del modelo. Si la tabla no existe crea tabla, indices, llaves y busqueda y
+* devuelve false; si ya existe solo aplica el DDL de busqueda (ddlSearch) y devuelve true: columnas, indices y llaves
+* nuevos no se aplican (usar MutateModel).
 * @param model *jdb.Model
-* @return (bool, error)
+* @return bool, error
 **/
 func (s *Params) LoadModel(model *jdb.Model) (bool, error) {
 	err := s.loadSchema(model.Schema)
@@ -322,7 +338,7 @@ func (s *Params) LoadModel(model *jdb.Model) (bool, error) {
 }
 
 /**
-* DropModel
+* DropModel: Borra la tabla del modelo con DROP TABLE IF EXISTS … CASCADE.
 * @param model *jdb.Model
 * @return error
 **/
@@ -341,7 +357,7 @@ func (s *Params) DropModel(model *jdb.Model) error {
 }
 
 /**
-* EmptyModel
+* EmptyModel: Vacia la tabla del modelo con TRUNCATE TABLE … CASCADE.
 * @param model *jdb.Model
 * @return error
 **/
@@ -360,7 +376,9 @@ func (s *Params) EmptyModel(model *jdb.Model) error {
 }
 
 /**
-* MutateModel
+* MutateModel: Recrea la tabla con la definicion actual: la renombra a <tabla>_backup, crea la nueva, copia las
+* columnas, crea indices y llaves y borra la copia, en una sola ejecucion. Hoy falla con "<modelo>_pk already exists"
+* porque la tabla copia conserva el nombre de la restriccion.
 * @param model *jdb.Model
 * @return error
 **/

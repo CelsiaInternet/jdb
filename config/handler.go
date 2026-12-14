@@ -7,7 +7,7 @@ import (
 )
 
 /**
-* Get: Returns the config record for a given tag and stage.
+* Get: Devuelve la configuración de tag y stage desde el singleton; error si config no se cargó.
 * @param tag string, stage string
 * @return et.Item, error
 **/
@@ -20,7 +20,7 @@ func Get(tag, stage string) (et.Item, error) {
 }
 
 /**
-* Set: Inserts or updates the config object for a given tag and stage.
+* Set: Inserta o actualiza la configuración de tag y stage en el singleton; error si config no se cargó.
 * @param tag string, stage string, config et.Json
 * @return error
 **/
@@ -33,7 +33,7 @@ func Set(tag, stage string, config et.Json) error {
 }
 
 /**
-* Delete: Removes the config record for a given tag and stage.
+* Delete: Borra la configuración de tag y stage en el singleton; error si config no se cargó.
 * @param tag string, stage string
 * @return error
 **/
@@ -46,7 +46,7 @@ func Delete(tag, stage string) error {
 }
 
 /**
-* Query: Executes a query against the config model and returns the result.
+* Query: Ejecuta una consulta JSON (Ql.Query) sobre el modelo de configuración; error si config no se cargó.
 * @param query et.Json
 * @return et.Json, error
 **/

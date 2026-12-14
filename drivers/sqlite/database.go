@@ -12,7 +12,8 @@ import (
 )
 
 /**
-* Connect
+* Connect: Abre y prueba la base SQLite (<Name>.db si no hay ruta) y fija el pool: una sola conexión
+* para ":memory:", si no los límites de DB_MAX_OPEN_CONNS y demás variables.
 * @param connection jdb.ConnectParams
 * @return *sql.DB, error
 **/
@@ -61,7 +62,7 @@ func (s *Params) Connect(connection jdb.ConnectParams) (*sql.DB, error) {
 }
 
 /**
-* exec: SQLite no ejecuta varias sentencias en un solo Query, se lanzan una a una.
+* exec: Ejecuta las sentencias una a una (SQLite no ejecuta varias en un solo Exec), omitiendo las vacías.
 * @param isDebug bool, statements ...string
 * @return error
 **/
@@ -89,7 +90,7 @@ func (s *Params) exec(isDebug bool, statements ...string) error {
 }
 
 /**
-* execIsolated: ejecuta las sentencias en una transacción sobre una sola conexión con foreign_keys
+* execIsolated: Ejecuta las sentencias en una transacción sobre una sola conexión con foreign_keys
 * desactivado y legacy_alter_table activo (los PRAGMA no tienen efecto dentro de una transacción).
 * @param isDebug bool, statements ...string
 * @return error
@@ -143,7 +144,7 @@ func (s *Params) execIsolated(isDebug bool, statements ...string) error {
 }
 
 /**
-* existTable
+* existTable: Indica si la tabla del modelo existe en sqlite_master.
 * @param model *jdb.Model
 * @return bool, error
 **/
@@ -162,7 +163,7 @@ func (s *Params) existTable(model *jdb.Model) (bool, error) {
 }
 
 /**
-* tableColumns: columnas que hoy tiene la tabla en la base.
+* tableColumns: Devuelve el conjunto de columnas que hoy tiene la tabla en la base (pragma_table_info).
 * @param model *jdb.Model
 * @return map[string]bool, error
 **/
